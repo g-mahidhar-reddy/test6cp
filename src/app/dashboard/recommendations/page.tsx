@@ -6,10 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InternshipCard } from '@/components/internship-card';
 import { mockInternships } from '@/lib/data';
-import { recommendInternships, type RecommendationInput, type RecommendationOutput, type StudentProfile } from '@/ai/ai-internship-recommendation';
+import { recommendInternships } from '@/ai/ai-internship-recommendation';
 import { useToast } from '@/hooks/use-toast';
 import type { Internship, User } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
+import type { RecommendationInput, RecommendationOutput, StudentProfile } from '@/lib/ai-recs-types';
 
 
 export default function RecommendationsPage() {
