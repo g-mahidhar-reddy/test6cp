@@ -9,7 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
-import { ChatInputSchema, type ChatInput, MessageSchema } from '@/lib/types';
+import { ChatInputSchema, type ChatInput } from '@/lib/types';
 
 
 export async function chat(input: ChatInput): Promise<string> {
