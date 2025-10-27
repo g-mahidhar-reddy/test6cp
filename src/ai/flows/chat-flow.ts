@@ -13,13 +13,18 @@ import { ChatInputSchema, type ChatInput } from '@/lib/types';
 
 
 export async function chat(input: ChatInput): Promise<string> {
-  return generateChatResponseFlow(input);
+  const { output } = await generateChatResponseFlow(input);
+  return output?.response || "I'm sorry, I couldn't generate a response.";
 }
+
+const GenerateChatResponseOutputSchema = z.object({
+  response: z.string().describe('The chatbot response.'),
+});
 
 const prompt = ai.definePrompt({
   name: 'generateChatResponsePrompt',
   input: {schema: ChatInputSchema},
-  output: {schema: z.string()},
+  output: { schema: GenerateChatResponseOutputSchema },
   prompt: `You are a helpful and friendly chatbot. Respond to the user's input. Maintain context from the conversation history.
 
 {{#if history}}
@@ -38,7 +43,7 @@ const generateChatResponseFlow = ai.defineFlow(
   {
     name: 'generateChatResponseFlow',
     inputSchema: ChatInputSchema,
-    outputSchema: z.string(),
+    outputSchema: GenerateChatResponseOutputSchema,
   },
   async input => {
     const {output} = await prompt(input);
