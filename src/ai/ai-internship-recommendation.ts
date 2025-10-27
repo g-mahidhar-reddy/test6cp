@@ -29,14 +29,14 @@ const prompt = ai.definePrompt({
 
 Return a JSON array of the top 5 most suitable internships, sorted from best match to good match. For each recommended internship, you MUST provide a concise, encouraging, and student-facing "reason" (20-30 words) explaining why it's a great fit.
 
-Analyze the match based on the following criteria:
+Analyze the match based on the following criteria, with skill overlap being the most important:
 1.  **Skill Overlap**: Prioritize internships where the student's skills strongly match the required skills.
 2.  **Interests and Career Goals**: If interests are provided, align recommendations with those.
 3.  **Experience and Academics**: Consider how the internship aligns with the student's past experience and academic background.
 
 Here is the student's profile:
-- Skills: {{#each studentProfile.skills}}{{this}}, {{/each}}
-{{#if studentProfile.interests}}- Interests: {{#each studentProfile.interests}}{{this}}, {{/each}}{{/if}}
+- Skills: {{studentProfile.skills}}
+{{#if studentProfile.interests}}- Interests: {{studentProfile.interests}}{{/if}}
 {{#if studentProfile.pastExperiences}}- Experience: {{studentProfile.pastExperiences}}{{/if}}
 {{#if studentProfile.academicAchievements}}- Academics: {{studentProfile.academicAchievements}}{{/if}}
 

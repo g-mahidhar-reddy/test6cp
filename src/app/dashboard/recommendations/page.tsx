@@ -29,7 +29,7 @@ export default function RecommendationsPage() {
 
     return {
       studentId: user.id,
-      skills: user.skills?.map(s => s.name) || [],
+      skills: user.skills?.map(s => s.name).join(', ') || '',
       interests: [], // This could be a new field in the user profile
       pastExperiences,
       academicAchievements,
