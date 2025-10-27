@@ -1,22 +1,20 @@
+
 "use client"
 
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip } from "recharts"
 import { ChartConfig, ChartContainer, ChartTooltipContent } from "@/components/ui/chart"
+import { Skeleton } from "@/components/ui/skeleton";
 
-const data = [
-  { month: "Jan", applied: 1, completed: 0 },
-  { month: "Feb", applied: 2, completed: 0 },
-  { month: "Mar", applied: 3, completed: 1 },
-  { month: "Apr", applied: 4, completed: 1 },
-  { month: "May", applied: 3, completed: 2 },
-  { month: "Jun", applied: 5, completed: 2 },
-  { month: "Jul", applied: 2, completed: 3 },
-  { month: "Aug", applied: 4, completed: 3 },
-  { month: "Sep", applied: 1, completed: 4 },
-  { month: "Oct", applied: 0, completed: 4 },
-  { month: "Nov", applied: 0, completed: 5 },
-  { month: "Dec", applied: 0, completed: 5 },
-]
+export interface ChartData {
+  month: string;
+  applied: number;
+  completed: number;
+}
+
+interface OverviewChartProps {
+  data: ChartData[];
+  isLoading?: boolean;
+}
 
 const chartConfig = {
   applied: {
@@ -30,11 +28,19 @@ const chartConfig = {
 } satisfies ChartConfig
 
 
-export function OverviewChart() {
+export function OverviewChart({ data, isLoading }: OverviewChartProps) {
+  if (isLoading) {
+    return (
+        <div className="flex h-[350px] w-full items-center justify-center">
+            <Skeleton className="h-full w-full" />
+        </div>
+    );
+  }
+
   return (
     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
         <ResponsiveContainer width="100%" height={350}>
-            <BarChart data={data}>
+            <BarChart data={data} accessibilityLayer>
                  <XAxis
                     dataKey="month"
                     stroke="#888888"
@@ -48,6 +54,7 @@ export function OverviewChart() {
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(value) => `${value}`}
+                    allowDecimals={false}
                 />
                 <Tooltip content={<ChartTooltipContent />} />
                 <Bar dataKey="applied" fill="var(--color-applied)" radius={[4, 4, 0, 0]} />

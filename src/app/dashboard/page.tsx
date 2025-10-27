@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { StatCard } from "@/components/stat-card";
-import { OverviewChart } from "@/components/overview-chart";
+import { OverviewChart, type ChartData } from "@/components/overview-chart";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/auth-context";
@@ -51,6 +51,27 @@ function StudentDashboard() {
     }, [user, firestore]);
 
     const { data: applications, isLoading: isLoadingApplications } = useCollection<Application>(applicationsQuery);
+
+    const chartData = useMemo<ChartData[]>(() => {
+        const data: ChartData[] = Array.from({ length: 12 }, (_, i) => ({
+            month: new Date(0, i).toLocaleString('default', { month: 'short' }),
+            applied: 0,
+            completed: 0,
+        }));
+
+        if (applications) {
+            applications.forEach(app => {
+                if (app.appliedDate?.toDate) {
+                    const month = app.appliedDate.toDate().getMonth();
+                    data[month].applied += 1;
+                    if (app.status === 'completed') {
+                        data[month].completed += 1;
+                    }
+                }
+            });
+        }
+        return data;
+    }, [applications]);
 
     const studentStats = useMemo(() => {
         if (!applications) {
@@ -103,7 +124,7 @@ function StudentDashboard() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="pl-2">
-                        <OverviewChart />
+                        <OverviewChart data={chartData} isLoading={isLoadingApplications} />
                     </CardContent>
                 </Card>
                 <Card>
