@@ -1,9 +1,10 @@
+
 'use client';
 
 import React, { useState, useTransition, useMemo } from 'react';
 import { Bot, Sparkles, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { InternshipCard } from '@/components/internship-card';
 import { mockInternships } from '@/lib/data';
 import { useToast } from '@/hooks/use-toast';
@@ -125,12 +126,12 @@ export default function RecommendationsPage() {
           ) : recommendations.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2">
               {recommendations.map((rec) => (
-                <div key={rec.id} className="relative">
-                   <InternshipCard internship={rec as unknown as Internship} />
-                   <div className="mt-2 text-sm text-muted-foreground p-2 bg-muted/50 rounded-b-lg">
-                    <strong>Reason:</strong> {rec.reason}
-                   </div>
-                </div>
+                <Card key={rec.id} className="overflow-hidden">
+                  <InternshipCard internship={rec as unknown as Internship} />
+                  <CardFooter className="bg-muted/50 p-3 text-sm text-muted-foreground">
+                    <p><strong>AI Note:</strong> {rec.reason}</p>
+                  </CardFooter>
+                </Card>
               ))}
             </div>
           ) : (
