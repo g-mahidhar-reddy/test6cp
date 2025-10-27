@@ -14,7 +14,7 @@ import { MapPin, Clock, IndianRupee, Star, CheckCircle } from "lucide-react";
 import { ApplyInternshipDialog } from "./apply-internship-dialog";
 import { Button } from "./ui/button";
 
-export function InternshipCard({ internship, hasApplied }: { internship: Internship, hasApplied?: boolean }) {
+export function InternshipCard({ internship, hasApplied, aiReason }: { internship: Internship, hasApplied?: boolean, aiReason?: string }) {
   return (
     <Card className="flex h-full flex-col overflow-hidden transition-shadow hover:shadow-lg">
       <CardHeader className="flex flex-row items-start gap-4 space-y-0 bg-muted/20 p-4">
@@ -62,6 +62,11 @@ export function InternshipCard({ internship, hasApplied }: { internship: Interns
           </div>
         </div>
       </CardContent>
+      {aiReason && (
+        <CardFooter className="bg-primary/10 p-3 text-sm text-primary-foreground border-t">
+          <p><strong>AI Note:</strong> <span className="text-primary-foreground/90">{aiReason}</span></p>
+        </CardFooter>
+      )}
       <CardFooter className="border-t p-4">
         {hasApplied ? (
             <Button disabled className="w-full">
@@ -75,4 +80,3 @@ export function InternshipCard({ internship, hasApplied }: { internship: Interns
     </Card>
   );
 }
-

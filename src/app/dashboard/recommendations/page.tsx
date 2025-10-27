@@ -126,12 +126,11 @@ export default function RecommendationsPage() {
           ) : recommendations.length > 0 ? (
             <div className="grid gap-6 md:grid-cols-2">
               {recommendations.map((rec) => (
-                <Card key={rec.id} className="overflow-hidden">
-                  <InternshipCard internship={rec as unknown as Internship} />
-                  <CardFooter className="bg-muted/50 p-3 text-sm text-muted-foreground">
-                    <p><strong>AI Note:</strong> {rec.reason}</p>
-                  </CardFooter>
-                </Card>
+                <InternshipCard 
+                    key={rec.id} 
+                    internship={rec as unknown as Internship}
+                    aiReason={rec.reason}
+                />
               ))}
             </div>
           ) : (
