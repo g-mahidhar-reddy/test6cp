@@ -1,4 +1,4 @@
 import { config } from 'dotenv';
 config();
 
-import '@/ai/flows/chat-flow';
+import '@/ai/flows/generate-chat-response';
