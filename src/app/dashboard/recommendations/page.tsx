@@ -6,11 +6,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { InternshipCard } from '@/components/internship-card';
 import { mockInternships } from '@/lib/data';
-import { recommendInternships } from '@/ai/ai-internship-recommendation';
 import { useToast } from '@/hooks/use-toast';
-import type { Internship, User } from '@/lib/types';
+import type { Internship } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import type { RecommendationInput, RecommendationOutput, StudentProfile } from '@/lib/ai-recs-types';
+import { getRecommendations } from './actions';
 
 
 export default function RecommendationsPage() {
@@ -66,7 +66,7 @@ export default function RecommendationsPage() {
             postedBy: i.postedBy,
           })),
         };
-        const result = await recommendInternships(input);
+        const result = await getRecommendations(input);
         setRecommendations(result);
         toast({
           title: "Recommendations Ready!",

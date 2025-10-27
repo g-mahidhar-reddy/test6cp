@@ -7,17 +7,17 @@ import {
   CardHeader,
   CardTitle,
   CardFooter
-} from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Loader2, Copy, Check, FilePen, Wand2, Download, Image as ImageIcon, FileText } from 'lucide-react';
 import React, { useState, useTransition, useMemo, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useToast } from '@/hooks/use-toast';
-import { generateResume } from '@/ai/flows/generate-resume-flow';
 import type { GenerateResumeInput } from '@/lib/resume-types';
+import { generateResumeAction } from './actions';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu';
@@ -175,7 +175,7 @@ ${certsText}
         const input: GenerateResumeInput = {
           profile: profileForAI,
         };
-        const result = await generateResume(input);
+        const result = await generateResumeAction(input);
         setResumeMarkdown(result.resumeMarkdown);
         toast({
           title: 'Resume Generated!',
