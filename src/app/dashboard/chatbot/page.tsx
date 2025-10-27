@@ -7,12 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { chat } from '@/ai/flows/generate-chat-response';
-import type { ChatInput, Message } from '@/lib/types';
+import type { Message } from '@/lib/types';
 import { useAuth } from '@/contexts/auth-context';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
+import { handleSendMessage } from './actions';
 
 export default function ChatbotPage() {
   const { user } = useAuth();
@@ -32,24 +32,24 @@ export default function ChatbotPage() {
     }
   }, [messages]);
 
-  const handleSendMessage = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isPending) return;
 
     const userMessage: Message = { role: 'user', content: input };
+    const currentInput = input;
+    
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     setIsPending(true);
 
     try {
-      const chatInput: ChatInput = {
-        history: messages,
-        message: input,
-      };
-      const response = await chat(chatInput);
+      const result = await handleSendMessage({
+        userInput: currentInput,
+        conversationHistory: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+      });
       
-      const botMessage: Message = { role: 'model', content: response };
-      setMessages(prev => [...prev, botMessage]);
+      setMessages(result.updatedConversationHistory);
 
     } catch (error) {
       console.error("Failed to get chat response:", error);
@@ -58,7 +58,6 @@ export default function ChatbotPage() {
         title: "Uh oh! Something went wrong.",
         description: "There was a problem communicating with the chatbot. Please try again.",
       });
-       // Do not restore user message on failure, as it's confusing. The error toast is enough.
     } finally {
       setIsPending(false);
     }
@@ -111,7 +110,7 @@ export default function ChatbotPage() {
                     )}
                 </div>
                 ))}
-                {isPending && (
+                {isPending && messages[messages.length-1]?.role === 'user' && (
                      <div className="flex items-start gap-4">
                          <Avatar className="h-9 w-9 border">
                             <div className="flex h-full w-full items-center justify-center rounded-full bg-primary/10">
@@ -127,7 +126,7 @@ export default function ChatbotPage() {
         </ScrollArea>
       </CardContent>
       <CardFooter className="border-t pt-6">
-        <form onSubmit={handleSendMessage} className="flex w-full items-center space-x-2">
+        <form onSubmit={handleSubmit} className="flex w-full items-center space-x-2">
             <Input 
                 id="message" 
                 placeholder="Type your message..." 
