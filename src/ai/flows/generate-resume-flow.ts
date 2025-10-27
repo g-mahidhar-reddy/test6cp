@@ -22,7 +22,6 @@ const prompt = ai.definePrompt({
   name: 'generateResumePrompt',
   input: {schema: GenerateResumeInputSchema},
   output: {schema: GenerateResumeOutputSchema},
-  model: 'googleai/gemini-pro',
   prompt: `You are an expert resume writer. Generate a professional resume in Markdown format based on the following user profile.
 
 Use standard Markdown for formatting (e.g., # for H1, ### for H3, * for list items, --- for horizontal rules).
