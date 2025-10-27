@@ -10,7 +10,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import type { Internship } from "@/lib/types";
-import { MapPin, Clock, IndianRupee, Star, CheckCircle } from "lucide-react";
+import { MapPin, Clock, IndianRupee, Star, CheckCircle, Sparkles } from "lucide-react";
 import { ApplyInternshipDialog } from "./apply-internship-dialog";
 import { Button } from "./ui/button";
 
@@ -63,8 +63,11 @@ export function InternshipCard({ internship, hasApplied, aiReason }: { internshi
         </div>
       </CardContent>
       {aiReason && (
-        <CardFooter className="bg-primary/10 p-3 text-sm text-primary-foreground border-t">
-          <p><strong>AI Note:</strong> <span className="text-primary-foreground/90">{aiReason}</span></p>
+        <CardFooter className="bg-accent/10 p-3 text-sm text-accent-foreground border-t">
+          <div className="flex items-start gap-2">
+            <Sparkles className="h-4 w-4 mt-0.5 flex-shrink-0 text-accent" />
+            <p><strong>AI Note:</strong> <span className="text-muted-foreground">{aiReason}</span></p>
+          </div>
         </CardFooter>
       )}
       <CardFooter className="border-t p-4">
