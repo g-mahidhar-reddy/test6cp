@@ -75,7 +75,13 @@ const recommendInternshipsPrompt = ai.definePrompt({
   - Academic Achievements: {{studentProfile.academicAchievements}}
 
   Now, evaluate the following list of available internships:
-  {{internships}}
+  {{#each internships}}
+  - Internship ID: {{this.id}}
+    Title: {{this.title}}
+    Company: {{this.companyName}}
+    Description: {{this.description}}
+    Required Skills: {{this.requiredSkills}}
+  {{/each}}
 
   For each internship, calculate a 'relevanceScore' from 0.0 to 1.0, where 1.0 is a perfect match. The score should be based on a holistic analysis of:
   1.  **Skill Match**: How well the student's skills align with the internship's required skills.
