@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { handleSendMessage } from './actions';
+import type { UserProfile } from '@/ai/flows/generate-chat-response';
 
 export default function ChatbotPage() {
   const { user } = useAuth();
@@ -34,7 +35,7 @@ export default function ChatbotPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isPending) return;
+    if (!input.trim() || isPending || !user) return;
 
     const userMessage: Message = { role: 'user', content: input };
     const currentInput = input;
@@ -44,9 +45,17 @@ export default function ChatbotPage() {
     setIsPending(true);
 
     try {
+      // Construct the user profile to send to the AI
+      const userProfile: UserProfile = {
+        name: user.name,
+        role: user.role,
+        skills: user.skills,
+      };
+
       const result = await handleSendMessage({
         userInput: currentInput,
         conversationHistory: messages.map(m => ({ role: m.role as 'user' | 'assistant', content: m.content })),
+        userProfile: userProfile,
       });
       
       setMessages(result.updatedConversationHistory);

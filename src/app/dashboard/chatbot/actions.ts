@@ -10,7 +10,7 @@ import type { Message } from '@/lib/types';
 export async function handleSendMessage(
   input: GenerateChatResponseInput
 ): Promise<{ updatedConversationHistory: Message[] }> {
-  const { userInput, conversationHistory = [] } = input;
+  const { userInput, conversationHistory = [], userProfile } = input;
   
   try {
     // Add the new user message to the history that we'll send to the AI
@@ -19,6 +19,7 @@ export async function handleSendMessage(
     const result = await generateChatResponse({
       userInput: userInput,
       conversationHistory: historyWithUserInput.map(m => ({ role: m.role, content: m.content })),
+      userProfile: userProfile,
     });
 
     if (!result.response) {

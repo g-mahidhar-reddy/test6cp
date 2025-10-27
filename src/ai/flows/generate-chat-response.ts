@@ -11,12 +11,22 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'zod';
 
+// Define a schema for the user's profile information
+const UserProfileSchema = z.object({
+  name: z.string().optional(),
+  role: z.string().optional(),
+  skills: z.array(z.object({ name: z.string() })).optional(),
+});
+export type UserProfile = z.infer<typeof UserProfileSchema>;
+
+
 const GenerateChatResponseInputSchema = z.object({
   userInput: z.string().describe('The user input message.'),
   conversationHistory: z.array(z.object({
     role: z.enum(['user', 'model', 'assistant']),
     content: z.string(),
   })).optional().describe('The conversation history.'),
+  userProfile: UserProfileSchema.optional().describe("The profile of the user asking the question."),
 });
 export type GenerateChatResponseInput = z.infer<typeof GenerateChatResponseInputSchema>;
 
@@ -37,6 +47,14 @@ const prompt = ai.definePrompt({
 
 **About PrashikshanConnect:**
 PrashikshanConnect is an Academia-Industry Interface Platform designed to bridge the gap between students and industries. It's a unified platform for students, colleges, and companies to collaborate on verified internships, track progress, and build job-ready skills.
+
+**About the User:**
+{{#if userProfile}}
+You are speaking with {{userProfile.name}}, who is a {{userProfile.role}}.
+{{#if userProfile.skills}}Their skills include: {{#each userProfile.skills}}{{this.name}}, {{/each}}{{/if}}
+Use this information to personalize your response.
+{{/if}}
+
 
 **Platform Features by User Role:**
 
