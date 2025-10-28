@@ -2,8 +2,8 @@
 
 import {
   generateSkillChallenge,
-  type SkillChallengeInput,
   type SkillChallenge,
+  type SkillChallengeInput,
 } from './generate-skill-challenge';
 
 export async function getSkillChallenge(
@@ -12,11 +12,14 @@ export async function getSkillChallenge(
   try {
     const result = await generateSkillChallenge(input);
     if (!result) {
-        throw new Error('AI failed to generate a challenge.');
+      throw new Error('AI failed to generate a challenge.');
     }
     return result;
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error getting skill challenge:', error);
-    throw new Error('Failed to fetch AI skill challenge.');
+    // Throw a more descriptive error to the client
+    throw new Error(
+      `Failed to fetch AI skill challenge: ${error.message || 'An unknown error occurred.'}`
+    );
   }
 }
