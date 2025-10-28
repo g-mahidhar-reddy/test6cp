@@ -27,6 +27,8 @@ export interface Skill {
     type: 'verified' | 'unverified';
 }
 
+export type InternshipDifficulty = 'Easy' | 'Medium' | 'Hard';
+
 export interface Internship {
   id: string;
   title: string;
@@ -40,9 +42,10 @@ export interface Internship {
   credits: number;
   verified: boolean;
   postedBy: string; // Industry user ID
+  difficulty: InternshipDifficulty;
 }
 
-export type ApplicationStatus = 'pending' | 'reviewed' | 'shortlisted' | 'accepted' | 'rejected' | 'completed' | 'assessment-pending' | 'assessment-passed' | 'assessment-failed';
+export type ApplicationStatus = 'pending' | 'reviewed' | 'shortlisted' | 'accepted' | 'rejected' | 'completed';
 
 export interface Application {
   id: string;

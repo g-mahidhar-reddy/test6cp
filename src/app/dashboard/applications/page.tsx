@@ -25,7 +25,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { collection, query, orderBy, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import type { Application, ApplicationStatus } from "@/lib/types";
+import type { Application, ApplicationStatus, InternshipDifficulty } from "@/lib/types";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
@@ -159,13 +159,11 @@ function StudentApplicationsView() {
   const getStatusBadge = (status: ApplicationStatus) => {
     switch (status) {
       case 'accepted':
-      case 'assessment-passed':
       case 'completed':
         return 'default';
       case 'rejected':
-      case 'assessment-failed':
         return 'destructive';
-      case 'assessment-pending':
+      case 'pending':
         return 'secondary';
       default:
         return 'outline';
@@ -174,7 +172,7 @@ function StudentApplicationsView() {
 
   const renderActionCell = (app: Application) => {
     switch(app.status) {
-      case 'assessment-pending':
+      case 'pending':
         return (
           <Button variant="outline" size="sm" onClick={() => handleOpenAssessment(app)}>
             Take Assessment
@@ -193,9 +191,8 @@ function StudentApplicationsView() {
           </Button>
         );
       case 'rejected':
-      case 'assessment-failed':
         return <span className="text-sm text-muted-foreground">Application Rejected</span>
-      default: // for 'pending', 'reviewed', 'shortlisted'
+      default: // for 'reviewed', 'shortlisted'
         return (
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -277,6 +274,7 @@ function StudentApplicationsView() {
           open={isChallengeDialogOpen}
           onOpenChange={setIsChallengeDialogOpen}
           skill={selectedApplication.internshipDetails?.requiredSkills?.[0] || 'General Aptitude'}
+          difficulty={selectedApplication.internshipDetails?.difficulty || 'Easy'}
           title={`Assessment for ${selectedApplication.internshipDetails?.title}`}
           onChallengeComplete={(passed) => onAssessmentComplete(selectedApplication, passed)}
         />

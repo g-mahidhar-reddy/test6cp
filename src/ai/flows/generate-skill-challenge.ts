@@ -22,13 +22,15 @@ const prompt = ai.definePrompt({
   input: {schema: SkillChallengeInputSchema},
   output: {schema: SkillChallengeSchema},
   prompt: `You are an expert quiz master for technical and business skills.
-Your task is to create a quiz with 10 simple, clear, multiple-choice questions to test a user's basic knowledge of a given skill.
+Your task is to create a quiz with 10 multiple-choice questions to test a user's knowledge of a given skill.
+The difficulty of the questions should match the requested level.
 
-Each question should be fundamental and something a beginner with real knowledge should be able to answer.
+Each question should be fundamental and something a person with real knowledge should be able to answer.
 For each question, provide 4 options, where one is clearly correct and the others are plausible but incorrect.
 The options should not be "All of the above" or "None of the above".
 
 Skill to test: {{skill}}
+Difficulty: {{difficulty}}
 
 Generate the 10-question quiz now.
 `,

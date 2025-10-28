@@ -1,9 +1,11 @@
 
 import { z } from 'zod';
+import type { InternshipDifficulty } from './types';
 
 // Input schema for the skill challenge generation flow
 export const SkillChallengeInputSchema = z.object({
   skill: z.string().describe('The skill for which to generate a challenge question.'),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']).describe('The difficulty of the questions.'),
 });
 export type SkillChallengeInput = z.infer<typeof SkillChallengeInputSchema>;
 

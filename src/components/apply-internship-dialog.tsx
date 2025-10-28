@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Internship, ApplicationStatus } from '@/lib/types';
-import { MapPin, Clock, IndianRupee, Star, Briefcase, Building, Info, Book, CheckCircle, Loader2 } from 'lucide-react';
+import { MapPin, Clock, IndianRupee, Star, Briefcase, Building, Info, Book, CheckCircle, Loader2, BarChart } from 'lucide-react';
 import { useAuth } from '@/contexts/auth-context';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -45,13 +45,15 @@ export function ApplyInternshipDialog({ internship }: { internship: Internship }
     const applicationData = {
         studentId: user.id,
         internshipId: internship.id,
-        status: 'assessment-pending' as ApplicationStatus,
+        status: 'pending' as ApplicationStatus,
         appliedDate: serverTimestamp(),
         internshipDetails: { // Denormalizing data for easier access
             title: internship.title,
             companyName: internship.companyName,
             companyLogoUrl: internship.companyLogoUrl,
             requiredSkills: internship.requiredSkills,
+            difficulty: internship.difficulty,
+            credits: internship.credits,
         },
          studentDetails: {
             id: user.id,
@@ -67,7 +69,7 @@ export function ApplyInternshipDialog({ internship }: { internship: Internship }
         
         toast({
             title: "Application Submitted!",
-            description: `Next step: complete the skill assessment for ${internship.title}.`,
+            description: `Your application for ${internship.title} is now pending. Take the assessment to proceed.`,
         });
         setOpen(false); // Close the dialog on success
     } catch (error) {
@@ -126,6 +128,10 @@ export function ApplyInternshipDialog({ internship }: { internship: Internship }
              <div className="flex items-start gap-2">
                 <Briefcase className="mt-1 h-4 w-4 flex-shrink-0" />
                  <div><span className="font-semibold text-foreground">Credits:</span> {internship.credits}</div>
+            </div>
+             <div className="flex items-start gap-2">
+                <BarChart className="mt-1 h-4 w-4 flex-shrink-0" />
+                 <div><span className="font-semibold text-foreground">Difficulty:</span> {internship.difficulty}</div>
             </div>
           </div>
           <div>

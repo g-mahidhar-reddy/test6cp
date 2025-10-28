@@ -20,6 +20,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry1',
+    difficulty: 'Medium',
   },
   {
     id: 'internship2',
@@ -34,6 +35,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry2',
+    difficulty: 'Hard',
   },
   {
     id: 'internship3',
@@ -48,6 +50,7 @@ export const mockInternships: Internship[] = [
     credits: 15,
     verified: false,
     postedBy: 'industry3',
+    difficulty: 'Medium',
   },
   {
     id: 'internship4',
@@ -62,6 +65,7 @@ export const mockInternships: Internship[] = [
     credits: 12,
     verified: true,
     postedBy: 'industry4',
+    difficulty: 'Hard',
   },
   {
     id: 'internship5',
@@ -76,6 +80,7 @@ export const mockInternships: Internship[] = [
     credits: 8,
     verified: true,
     postedBy: 'industry5',
+    difficulty: 'Easy',
   },
   {
     id: 'internship6',
@@ -90,6 +95,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry6',
+    difficulty: 'Medium',
   },
   {
     id: 'internship7',
@@ -104,6 +110,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry7',
+    difficulty: 'Hard',
   },
   {
     id: 'internship8',
@@ -118,6 +125,7 @@ export const mockInternships: Internship[] = [
     credits: 15,
     verified: false,
     postedBy: 'industry1',
+    difficulty: 'Medium',
   },
   {
     id: 'internship9',
@@ -132,6 +140,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry9',
+    difficulty: 'Medium',
   },
   {
     id: 'internship10',
@@ -146,6 +155,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry2',
+    difficulty: 'Easy',
   },
   {
     id: 'internship11',
@@ -160,6 +170,7 @@ export const mockInternships: Internship[] = [
     credits: 5,
     verified: true,
     postedBy: 'industry11',
+    difficulty: 'Easy',
   },
   {
     id: 'internship12',
@@ -174,6 +185,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry12',
+    difficulty: 'Medium',
   },
   {
     id: 'internship13',
@@ -188,6 +200,7 @@ export const mockInternships: Internship[] = [
     credits: 15,
     verified: true,
     postedBy: 'industry4',
+    difficulty: 'Hard',
   },
   {
     id: 'internship14',
@@ -202,6 +215,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry5',
+    difficulty: 'Easy',
   },
   {
     id: 'internship15',
@@ -216,6 +230,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry6',
+    difficulty: 'Medium',
   },
   {
     id: 'internship16',
@@ -230,6 +245,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry1',
+    difficulty: 'Easy',
   },
   {
     id: 'internship17',
@@ -244,6 +260,7 @@ export const mockInternships: Internship[] = [
     credits: 15,
     verified: false,
     postedBy: 'industry17',
+    difficulty: 'Medium',
   },
   {
     id: 'internship18',
@@ -258,6 +275,7 @@ export const mockInternships: Internship[] = [
     credits: 8,
     verified: true,
     postedBy: 'industry11',
+    difficulty: 'Easy',
   },
   {
     id: 'internship19',
@@ -272,6 +290,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry19',
+    difficulty: 'Medium',
   },
   {
     id: 'internship20',
@@ -286,6 +305,7 @@ export const mockInternships: Internship[] = [
     credits: 18,
     verified: true,
     postedBy: 'industry6',
+    difficulty: 'Hard',
   },
   {
     id: 'internship21',
@@ -300,6 +320,7 @@ export const mockInternships: Internship[] = [
     credits: 25,
     verified: true,
     postedBy: 'industry7',
+    difficulty: 'Hard',
   },
   {
     id: 'internship22',
@@ -314,6 +335,7 @@ export const mockInternships: Internship[] = [
     credits: 5,
     verified: true,
     postedBy: 'industry11',
+    difficulty: 'Easy',
   },
   {
     id: 'internship23',
@@ -328,6 +350,7 @@ export const mockInternships: Internship[] = [
     credits: 15,
     verified: true,
     postedBy: 'industry3',
+    difficulty: 'Medium',
   },
   {
     id: 'internship24',
@@ -342,6 +365,7 @@ export const mockInternships: Internship[] = [
     credits: 20,
     verified: true,
     postedBy: 'industry24',
+    difficulty: 'Hard',
   },
   {
     id: 'internship25',
@@ -356,6 +380,7 @@ export const mockInternships: Internship[] = [
     credits: 10,
     verified: true,
     postedBy: 'industry2',
+    difficulty: 'Easy',
   }
 ];
 

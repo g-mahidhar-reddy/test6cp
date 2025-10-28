@@ -17,6 +17,7 @@ import { Loader2, ShieldQuestion, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSkillChallenge } from '@/ai/flows/skill-challenge-actions';
 import type { SkillChallenge, Question } from '@/lib/ai-skill-challenge-types';
+import type { InternshipDifficulty } from '@/lib/types';
 import { Progress } from '@/components/ui/progress';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -24,6 +25,7 @@ interface SkillChallengeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   skill: string;
+  difficulty: InternshipDifficulty;
   title?: string;
   onChallengeComplete: (passed: boolean) => void;
 }
@@ -34,6 +36,7 @@ export function SkillChallengeDialog({
   open,
   onOpenChange,
   skill,
+  difficulty,
   title,
   onChallengeComplete,
 }: SkillChallengeDialogProps) {
@@ -56,7 +59,7 @@ export function SkillChallengeDialog({
       
       startTransition(async () => {
         try {
-          const result = await getSkillChallenge({ skill });
+          const result = await getSkillChallenge({ skill, difficulty });
           if (!result || result.questions.length === 0) {
             throw new Error("AI failed to generate questions.");
           }
@@ -73,7 +76,7 @@ export function SkillChallengeDialog({
         }
       });
     }
-  }, [open, skill, toast, onOpenChange]);
+  }, [open, skill, difficulty, toast, onOpenChange]);
 
   const handleAnswerSelect = (answer: string) => {
     const newAnswers = [...userAnswers];
@@ -113,7 +116,7 @@ export function SkillChallengeDialog({
        return (
         <div className="flex flex-col items-center justify-center h-64">
             <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-            <p className="text-muted-foreground font-semibold">Generating your assessment...</p>
+            <p className="text-muted-foreground font-semibold">Generating your {difficulty} assessment...</p>
             <p className="text-sm text-muted-foreground">This may take a moment.</p>
         </div>
       )
@@ -127,7 +130,7 @@ export function SkillChallengeDialog({
            <h3 className="text-2xl font-bold">{passed ? "Assessment Passed!" : "Assessment Failed"}</h3>
            <p className="text-lg mt-2">You scored {Math.round(score * 100)}%</p>
            <p className="text-muted-foreground mt-1">
-             {passed ? "Your application status will now be updated to 'accepted'." : `You needed ${PASS_THRESHOLD * 100}% to pass. Your application has been marked as 'rejected'.`}
+             {passed ? "Congratulations! Your application is now accepted." : `You needed ${PASS_THRESHOLD * 100}% to pass. Your application has been marked as 'rejected'.`}
            </p>
            <DialogFooter className="mt-8 sm:justify-center">
              <Button onClick={handleClose}>Close</Button>
@@ -168,10 +171,10 @@ export function SkillChallengeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
              <ShieldQuestion />
-             {title || `Skill Challenge: ${skill}`}
+             {title || `Skill Assessment: ${skill}`}
           </DialogTitle>
           <DialogDescription>
-            Answer {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to pass this assessment.
+            Answer at least {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to pass this assessment.
           </DialogDescription>
         </DialogHeader>
         
