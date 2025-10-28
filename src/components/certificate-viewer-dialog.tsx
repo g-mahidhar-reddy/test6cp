@@ -13,7 +13,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Loader2, Download, FileText, Award } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { generateCertificateAction, type GenerateCertificateInput } from '@/ai/flows/generate-certificate-flow';
+import { generateCertificateAction } from '@/ai/flows/generate-certificate-flow';
+import type { GenerateCertificateInput } from '@/lib/certificate-types';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 import type { Application, User } from '@/lib/types';
