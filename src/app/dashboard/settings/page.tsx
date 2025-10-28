@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import {
@@ -528,6 +527,7 @@ function AccountTab() {
                 open={isChallengeDialogOpen}
                 onOpenChange={setIsChallengeDialogOpen}
                 skill={skillToChallenge}
+                difficulty="Medium"
                 onChallengeComplete={onChallengeComplete}
             />
         )}
@@ -826,3 +826,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    
