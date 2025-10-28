@@ -34,8 +34,24 @@ const fetchAndSetUser = async (firebaseUser: FirebaseUser, firestore: Firestore,
   const docSnap = await getDoc(userDocRef);
 
   if (docSnap.exists()) {
-    setUser({ id: docSnap.id, ...docSnap.data() } as User);
-    return { id: docSnap.id, ...docSnap.data() } as User;
+    let userData = { id: docSnap.id, ...docSnap.data() } as User;
+    
+    // For demo purposes: if user has no skills, add some default verified ones.
+    if (!userData.skills || userData.skills.length === 0) {
+        const defaultSkills: Skill[] = [
+            { name: 'React', type: 'verified' },
+            { name: 'TypeScript', type: 'verified' },
+            { name: 'Node.js', type: 'verified' },
+            { name: 'SQL', type: 'unverified' },
+            { name: 'Project Management', type: 'unverified' },
+        ];
+        userData = { ...userData, skills: defaultSkills };
+        // Save these skills back to Firestore so they persist.
+        await setDoc(userDocRef, { skills: defaultSkills }, { merge: true });
+    }
+    
+    setUser(userData);
+    return userData;
   } else {
     // This case happens on first-time sign-in (e.g. with Google)
     // We can try to recover by creating a profile now.
