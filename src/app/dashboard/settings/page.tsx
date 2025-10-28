@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, PlusCircle, X } from "lucide-react";
+import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, X, Check, ChevronsUpDown } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Switch } from "@/components/ui/switch";
@@ -32,14 +32,18 @@ import { doc, setDoc, getDoc, updateDoc, collection, addDoc, serverTimestamp, qu
 import type { Certificate as CertificateType, Skill, User as UserType } from "@/lib/types";
 import { errorEmitter } from "@/firebase/error-emitter";
 import { FirestorePermissionError } from "@/firebase/errors";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
+import { SkillChallengeDialog } from "@/components/skill-challenge-dialog";
 
 
-const predefinedSkills = {
-  "Programming & Tech": ["Python", "Java", "JavaScript", "HTML", "CSS", "React", "Node.js", "Firebase", "SQL", "C++", "Machine Learning", "Data Science", "Cloud Computing", "Cybersecurity", "API Development"],
-  "Design & Creativity": ["UI/UX Design", "Graphic Design", "Figma", "Adobe Photoshop", "Video Editing", "3D Modeling"],
-  "Business & Management": ["Communication", "Team Leadership", "Marketing", "Project Management", "Entrepreneurship", "Sales Strategy"],
-  "Personal & Soft Skills": ["Problem Solving", "Critical Thinking", "Collaboration", "Creativity", "Adaptability"],
-};
+const allSkillsList = [
+  "Python", "Java", "JavaScript", "HTML", "CSS", "React", "Node.js", "Firebase", "SQL", "C++", "Machine Learning", "Data Science", "Cloud Computing", "Cybersecurity", "API Development",
+  "UI/UX Design", "Graphic Design", "Figma", "Adobe Photoshop", "Video Editing", "3D Modeling",
+  "Communication", "Team Leadership", "Marketing", "Project Management", "Entrepreneurship", "Sales Strategy",
+  "Problem Solving", "Critical Thinking", "Collaboration", "Creativity", "Adaptability",
+].map(skill => ({ value: skill.toLowerCase(), label: skill }));
 
 
 function AccountTab() {
@@ -49,7 +53,6 @@ function AccountTab() {
   
   const [profileData, setProfileData] = useState<Partial<UserType>>({});
   const [userSkills, setUserSkills] = useState<Skill[]>([]);
-  const [customSkillInput, setCustomSkillInput] = useState('');
   
   const [certificates, setCertificates] = useState<CertificateType[]>([]);
   const { firebaseApp } = useFirebase();
@@ -57,6 +60,9 @@ function AccountTab() {
   
   const [selectedCertFile, setSelectedCertFile] = useState<File | null>(null);
   const [isUploadingCert, setIsUploadingCert] = useState(false);
+  
+  const [isChallengeDialogOpen, setIsChallengeDialogOpen] = useState(false);
+  const [skillToChallenge, setSkillToChallenge] = useState<string | null>(null);
 
   const fetchUserData = useCallback(async () => {
     if (!user || !firestore) return;
@@ -189,18 +195,30 @@ function AccountTab() {
       });
   };
 
-  const handleAddSkill = (skill: string) => {
+  const handleAttemptAddSkill = (skill: string) => {
     if (skill && !userSkills.some(s => s.name === skill)) {
-      setUserSkills([...userSkills, { name: skill }]);
+      setSkillToChallenge(skill);
+      setIsChallengeDialogOpen(true);
     }
   };
-
-  const handleAddCustomSkill = () => {
-    if (customSkillInput && !userSkills.some(s => s.name === customSkillInput)) {
-        setUserSkills([...userSkills, { name: customSkillInput }]);
-        setCustomSkillInput('');
+  
+  const onChallengeComplete = (skill: string, passed: boolean) => {
+    setIsChallengeDialogOpen(false);
+    if(passed) {
+      setUserSkills(prev => [...prev, { name: skill }]);
+       toast({
+        title: "Skill Added!",
+        description: `You've successfully validated and added ${skill} to your profile.`,
+      });
+    } else {
+       toast({
+        variant: "destructive",
+        title: "Challenge Failed",
+        description: `Don't worry, you can try validating ${skill} again later.`,
+      });
     }
-  };
+    setSkillToChallenge(null);
+  }
 
   const handleRemoveSkill = (skillToRemove: string) => {
     setUserSkills(userSkills.filter(skill => skill.name !== skillToRemove));
@@ -260,7 +278,6 @@ function AccountTab() {
           });
       });
   };
-
 
   if (!user) {
     return null;
@@ -425,11 +442,11 @@ function AccountTab() {
         <Card>
             <CardHeader>
                 <CardTitle>Skills & Expertise</CardTitle>
-                <CardDescription>Manage your skills to get better internship recommendations.</CardDescription>
+                <CardDescription>Add skills to your profile to get better internship recommendations. You'll need to pass a quick challenge for each skill.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                  <div>
-                    <h4 className="font-medium text-sm mb-2">Your Skills</h4>
+                    <h4 className="font-medium text-sm mb-2">Your Validated Skills</h4>
                      <div className="flex flex-wrap gap-2">
                         {userSkills.length > 0 ? userSkills.map(skill => (
                              <Badge key={skill.name} variant="secondary" className="flex items-center gap-1.5 pr-1 text-base">
@@ -439,45 +456,86 @@ function AccountTab() {
                                     <span className="sr-only">Remove {skill.name}</span>
                                 </button>
                             </Badge>
-                        )) : <p className="text-sm text-muted-foreground">Add skills from the suggestions below or add your own.</p>}
+                        )) : <p className="text-sm text-muted-foreground">Add skills by searching below.</p>}
                      </div>
                 </div>
                  <div className="space-y-4">
-                    <h4 className="font-medium text-sm">Suggested Skills</h4>
-                     {Object.entries(predefinedSkills).map(([category, skills]) => (
-                        <div key={category}>
-                            <h5 className="font-semibold text-xs text-muted-foreground mb-2">{category}</h5>
-                            <div className="flex flex-wrap gap-2">
-                                {skills.map(skill => !userSkills.some(s => s.name === skill) && (
-                                    <Button key={skill} variant="outline" size="sm" onClick={() => handleAddSkill(skill)}>
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        {skill}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
-                    ))}
-                    <div className="flex items-center gap-2">
-                      <Input 
-                        placeholder="Add a custom skill..."
-                        value={customSkillInput}
-                        onChange={(e) => setCustomSkillInput(e.target.value)}
-                        onKeyDown={(e) => e.key === 'Enter' && handleAddCustomSkill()}
-                      />
-                      <Button variant="outline" size="sm" onClick={handleAddCustomSkill}>
-                          <PlusCircle className="mr-2 h-4 w-4" />
-                          Add Custom Skill
-                      </Button>
-                    </div>
+                    <Label>Add a New Skill</Label>
+                    <SkillSearch onSkillSelect={handleAttemptAddSkill} disabledSkills={userSkills.map(s => s.name)} />
                 </div>
             </CardContent>
              <CardFooter className="border-t px-6 py-4 flex justify-end">
                 <Button onClick={handleSaveSkills}>Save Skills</Button>
             </CardFooter>
         </Card>
+        
+        {skillToChallenge && (
+            <SkillChallengeDialog
+                open={isChallengeDialogOpen}
+                onOpenChange={setIsChallengeDialogOpen}
+                skill={skillToChallenge}
+                onChallengeComplete={onChallengeComplete}
+            />
+        )}
     </div>
   )
 }
+
+function SkillSearch({ onSkillSelect, disabledSkills }: { onSkillSelect: (skill: string) => void, disabledSkills: string[] }) {
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState("")
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className="w-full justify-between md:w-[300px]"
+        >
+          {value
+            ? allSkillsList.find((skill) => skill.label.toLowerCase() === value)?.label
+            : "Search and add a skill..."}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[300px] p-0">
+        <Command>
+          <CommandInput placeholder="Search for a skill..." />
+          <CommandList>
+            <CommandEmpty>No skill found.</CommandEmpty>
+            <CommandGroup>
+              {allSkillsList.map((skill) => (
+                <CommandItem
+                  key={skill.value}
+                  value={skill.label}
+                  disabled={disabledSkills.includes(skill.label)}
+                  onSelect={(currentValue) => {
+                    const selectedSkill = allSkillsList.find(s => s.label.toLowerCase() === currentValue.toLowerCase());
+                    if(selectedSkill) {
+                        onSkillSelect(selectedSkill.label)
+                    }
+                    setOpen(false)
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      disabledSkills.includes(skill.label) ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {skill.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 
 function PreferencesTab() {
   return (
@@ -714,9 +772,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
-
-    
-
-    
