@@ -3,7 +3,7 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode, Dispatch, SetStateAction } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, Skill } from '@/lib/types';
 import { mockUsers } from '@/lib/data';
 import { useUser as useFirebaseUser, useAuth as useFirebaseAuth, useFirestore } from '@/firebase';
 import {
@@ -39,13 +39,20 @@ const fetchAndSetUser = async (firebaseUser: FirebaseUser, firestore: Firestore,
   } else {
     // This case happens on first-time sign-in (e.g. with Google)
     // We can try to recover by creating a profile now.
+    const defaultSkills: Skill[] = [
+        { name: 'React', type: 'verified' },
+        { name: 'JavaScript', type: 'verified' },
+        { name: 'HTML', type: 'unverified' },
+        { name: 'CSS', type: 'unverified' },
+        { name: 'Project Management', type: 'unverified' },
+    ];
     const newUserProfile: User = {
       id: firebaseUser.uid,
       email: firebaseUser.email!,
       name: firebaseUser.displayName || "New User",
       role: 'student', // Default role for new signups
       avatarUrl: firebaseUser.photoURL || undefined,
-      skills: [],
+      skills: defaultSkills,
     };
     await setDoc(userDocRef, newUserProfile);
     setUser(newUserProfile);
@@ -95,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error.code === 'auth/invalid-credential' || error.code === 'auth/user-not-found') {
         // If user doesn't exist, sign them up and then log in.
         try {
-          await signup(role, email, password, "New User", true);
+          await signup(role, email, password, "Aarav Sharma", true);
         } catch (signupError) {
           console.error("Failed to sign up after failed login:", signupError);
         }
@@ -122,13 +129,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const { user: newFirebaseUser } = userCredential;
+      
+      const defaultSkills: Skill[] = role === 'student' ? [
+        { name: 'React', type: 'verified' },
+        { name: 'JavaScript', type: 'verified' },
+        { name: 'HTML', type: 'unverified' },
+        { name: 'CSS', type: 'unverified' },
+        { name: 'Project Management', type: 'unverified' },
+      ] : [];
 
       const newUserProfile: User = {
         id: newFirebaseUser.uid,
         name,
         email,
         role,
-        skills: [],
+        skills: defaultSkills,
       };
       
       const userDocRef = doc(firestore, 'users', newFirebaseUser.uid);
