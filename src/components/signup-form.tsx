@@ -17,7 +17,7 @@ import type { UserRole } from '@/lib/types';
 import React from 'react';
 
 export function SignupForm() {
-  const { signup } = useAuth();
+  const { signup, loginWithGoogle } = useAuth();
   const [role, setRole] = React.useState<UserRole>('student');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
@@ -97,7 +97,7 @@ export function SignupForm() {
           <Button type="submit" className="w-full">
             Create an account
           </Button>
-          <Button variant="outline" className="w-full" type="button">
+          <Button variant="outline" className="w-full" type="button" onClick={loginWithGoogle}>
             Sign up with Google
           </Button>
         </form>

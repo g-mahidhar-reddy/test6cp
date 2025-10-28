@@ -10,7 +10,9 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
-  User as FirebaseUser
+  User as FirebaseUser,
+  GoogleAuthProvider,
+  signInWithPopup,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, Firestore } from 'firebase/firestore';
 
@@ -20,6 +22,7 @@ interface AuthContextType {
   setUser: Dispatch<SetStateAction<User | null>>;
   loading: boolean;
   login: (role: UserRole, email?: string, password?: string) => void;
+  loginWithGoogle: () => void;
   logout: () => void;
   signup: (role: UserRole, email: string, password: string, name: string) => void;
 }
@@ -34,15 +37,14 @@ const fetchAndSetUser = async (firebaseUser: FirebaseUser, firestore: Firestore,
     setUser({ id: docSnap.id, ...docSnap.data() } as User);
     return { id: docSnap.id, ...docSnap.data() } as User;
   } else {
-    // This case might happen if Firestore profile creation fails after auth creation.
+    // This case happens on first-time sign-in (e.g. with Google)
     // We can try to recover by creating a profile now.
-    const mockUser = mockUsers.find(u => u.email === firebaseUser.email) || mockUsers[0];
     const newUserProfile: User = {
       id: firebaseUser.uid,
       email: firebaseUser.email!,
-      name: firebaseUser.displayName || mockUser.name || "New User",
-      role: mockUser.role || 'student',
-      avatarUrl: mockUser.avatarUrl,
+      name: firebaseUser.displayName || "New User",
+      role: 'student', // Default role for new signups
+      avatarUrl: firebaseUser.photoURL || undefined,
       skills: [],
     };
     await setDoc(userDocRef, newUserProfile);
@@ -103,6 +105,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const loginWithGoogle = async () => {
+    if (!auth || !firestore) return;
+    try {
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      await fetchAndSetUser(result.user, firestore, setUser);
+      router.push('/dashboard');
+    } catch (error) {
+      console.error("Google sign-in error:", error);
+    }
+  };
+
   const signup = async (role: UserRole, email: string, password: string, name: string, redirect: boolean = true) => {
     if (!auth || !firestore) return;
     try {
@@ -141,7 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const value = { user, setUser, loading: isUserLoading, login, logout, signup };
+  const value = { user, setUser, loading: isUserLoading, login, loginWithGoogle, logout, signup };
 
   if (isUserLoading && !user) {
     const isAuthPage = pathname.startsWith('/login') || pathname.startsWith('/signup');

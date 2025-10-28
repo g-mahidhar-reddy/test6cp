@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import React from 'react';
 
 export function LoginForm() {
-  const { login } = useAuth();
+  const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = React.useState('student@example.com');
   const [password, setPassword] = React.useState('password');
 
@@ -65,7 +65,7 @@ export function LoginForm() {
           <Button type="submit" className="w-full">
             Login
           </Button>
-          <Button variant="outline" className="w-full" type="button">
+          <Button variant="outline" className="w-full" type="button" onClick={loginWithGoogle}>
             Login with Google
           </Button>
         </form>
