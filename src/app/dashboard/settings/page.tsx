@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, X, Check, ChevronsUpDown } from "lucide-react";
+import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, X, Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Switch } from "@/components/ui/switch";
@@ -26,7 +26,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import React, { useState, useEffect, useCallback } from 'react';
 import { useFirebase, useFirestore as useFirebaseFirestore } from '@/firebase/provider';
-import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from "firebase/storage";
 import { useToast } from "@/hooks/use-toast";
 import { doc, setDoc, getDoc, updateDoc, collection, addDoc, serverTimestamp, query, where, getDocs, deleteDoc } from 'firebase/firestore';
 import type { Certificate as CertificateType, Skill, User as UserType } from "@/lib/types";
@@ -56,7 +55,6 @@ function AccountTab() {
   
   const [certificates, setCertificates] = useState<CertificateType[]>([]);
   const { firebaseApp } = useFirebase();
-  const storage = getStorage(firebaseApp);
   
   const [selectedCertFile, setSelectedCertFile] = useState<File | null>(null);
   const [isUploadingCert, setIsUploadingCert] = useState(false);
@@ -138,27 +136,64 @@ function AccountTab() {
     toast({ title: "Uploading...", description: `Your certificate "${localFile.name}" is being uploaded.` });
 
     try {
-      const certificateId = doc(collection(firestore, 'certificates')).id;
-      const storageRef = ref(storage, `certificates/${user.id}/${certificateId}-${localFile.name}`);
-
-      const snapshot = await uploadBytes(storageRef, localFile);
-      const downloadURL = await getDownloadURL(snapshot.ref);
+      // Step 1: Get signature from our secure API route
+      const timestamp = Math.round(Date.now() / 1000);
+      const publicId = `certificates/${user.id}/${timestamp}-${localFile.name}`;
       
+      const sigResponse = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paramsToSign: {
+            timestamp: timestamp,
+            public_id: publicId,
+          },
+        }),
+      });
+      const { signature } = await sigResponse.json();
+
+      if (!signature) {
+        throw new Error("Could not get upload signature.");
+      }
+
+      // Step 2: Upload file directly to Cloudinary
+      const formData = new FormData();
+      formData.append('file', localFile);
+      formData.append('api_key', process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY!);
+      formData.append('timestamp', String(timestamp));
+      formData.append('public_id', publicId);
+      formData.append('signature', signature);
+      
+      const uploadResponse = await fetch(`https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!uploadResponse.ok) {
+        const errorData = await uploadResponse.json();
+        throw new Error(errorData.error.message || 'Cloudinary upload failed.');
+      }
+      const uploadResult = await uploadResponse.json();
+      const downloadURL = uploadResult.secure_url;
+      
+      // Step 3: Save URL to Firestore
       const newCertificateData = {
         userId: user.id,
         certificateName: localFile.name,
         fileUrl: downloadURL,
         uploadedAt: serverTimestamp(),
       };
+      const certificateId = doc(collection(firestore, 'certificates')).id;
       const certDocRef = doc(firestore, 'certificates', certificateId);
       
       await setDoc(certDocRef, newCertificateData);
-      
       const newDocSnap = await getDoc(certDocRef);
 
       setCertificates(prevCerts => [...prevCerts, { id: newDocSnap.id, ...newDocSnap.data() } as CertificateType]);
       setSelectedCertFile(null); // Clear the file input
-      (document.getElementById('certificate-upload') as HTMLInputElement).value = '';
+      if(document.getElementById('certificate-upload')) {
+        (document.getElementById('certificate-upload') as HTMLInputElement).value = '';
+      }
 
       toast({
         title: "Success!",
@@ -166,36 +201,11 @@ function AccountTab() {
       });
 
     } catch (error: any) {
-        console.error("Certificate upload failed with error:", error);
-        
-        const errorCode = error.code || 'unknown-error';
-        let errorMessage = "An unknown error occurred. Please check the browser console for details.";
-
-        switch (errorCode) {
-            case 'storage/unauthorized':
-                errorMessage = "Permission Denied. You do not have permission to upload files. Please check your Storage Security Rules in the Firebase Console.";
-                break;
-            case 'storage/object-not-found':
-                errorMessage = "File path not found. It seems there's a configuration issue with the storage path.";
-                break;
-            case 'storage/bucket-not-found':
-                errorMessage = "Firebase Storage bucket not found. Please ensure Storage is enabled in your Firebase project and the bucket name is correct.";
-                break;
-            case 'storage/project-not-found':
-                errorMessage = "Firebase project not found. The Firebase configuration might be incorrect.";
-                break;
-            case 'storage/quota-exceeded':
-                errorMessage = "You have exceeded your storage quota. This is part of the free plan limit.";
-                break;
-             case 'storage/unauthenticated':
-                errorMessage = "User is not authenticated. Please log out and log back in.";
-                break;
-        }
-
+        console.error("Certificate upload failed:", error);
         toast({
             variant: "destructive",
-            title: `Upload Failed: ${errorCode}`,
-            description: errorMessage,
+            title: "Upload Failed",
+            description: error.message || "An unknown error occurred during upload.",
             duration: 9000,
         });
 
@@ -214,7 +224,8 @@ function AccountTab() {
   const onChallengeComplete = (skill: string, passed: boolean) => {
     setIsChallengeDialogOpen(false);
     if(passed) {
-      setUserSkills(prev => [...prev, { name: skill }]);
+      const newSkill = { name: skill, type: 'Validated' }; // Add a type or level if desired
+      setUserSkills(prev => [...prev, newSkill]);
        toast({
         title: "Skill Added!",
         description: `You've successfully validated and added ${skill} to your profile.`,
@@ -253,39 +264,34 @@ function AccountTab() {
       });
   };
 
-  const handleDeleteCertificate = (certificate: CertificateType) => {
+  const handleDeleteCertificate = async (certificate: CertificateType) => {
     if (!user || !firestore) return;
 
-    const fileRef = ref(storage, certificate.fileUrl);
+    // For Cloudinary, we don't delete from cloud on client-side for security.
+    // This would typically be a server-side action. For this demo, we'll just delete the DB record.
     const certDocRef = doc(firestore, 'certificates', certificate.id);
-
     const originalCerts = certificates;
     setCertificates(certificates.filter(c => c.id !== certificate.id));
 
-    deleteObject(fileRef)
-      .then(() => {
-          return deleteDoc(certDocRef);
-      })
-      .then(() => {
-          toast({
-              title: "Certificate Deleted",
-              description: `${certificate.certificateName} has been removed.`,
-          });
-      })
-      .catch((error: any) => {
-          setCertificates(originalCerts);
-          const isStorageError = error.code && error.code.startsWith('storage/');
-          const permissionError = new FirestorePermissionError({
-              path: isStorageError ? fileRef.fullPath : certDocRef.path,
-              operation: 'delete',
-          });
-          errorEmitter.emit('permission-error', permissionError);
-          toast({
+    try {
+        await deleteDoc(certDocRef);
+        toast({
+            title: "Certificate Removed",
+            description: `${certificate.certificateName} has been removed from your profile.`,
+        });
+    } catch (error) {
+        setCertificates(originalCerts);
+        const permissionError = new FirestorePermissionError({
+            path: certDocRef.path,
+            operation: 'delete',
+        });
+        errorEmitter.emit('permission-error', permissionError);
+        toast({
             variant: "destructive",
             title: "Delete Failed",
             description: `Could not delete ${certificate.certificateName}. Please check permissions.`,
-          });
-      });
+        });
+    }
   };
 
   if (!user) {
@@ -393,7 +399,7 @@ function AccountTab() {
                   <div className="flex w-full items-center space-x-2">
                     <Input id="certificate-upload" type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={handleCertificateFileChange} />
                     <Button variant="outline" onClick={handleCertificateUpload} disabled={!selectedCertFile || isUploadingCert}>
-                        {isUploadingCert ? 'Uploading...' : <><Upload className="mr-2 h-4 w-4" /> Upload</>}
+                        {isUploadingCert ? <><Loader2 className="mr-2 h-4 w-4 animate-spin"/> Uploading...</> : <><Upload className="mr-2 h-4 w-4" /> Upload</>}
                     </Button>
                   </div>
                 </div>
@@ -425,7 +431,7 @@ function AccountTab() {
                                                 <AlertDialogHeader>
                                                 <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                                                 <AlertDialogDescription>
-                                                    This action cannot be undone. This will permanently delete your certificate.
+                                                    This action cannot be undone. This will permanently delete your certificate record.
                                                 </AlertDialogDescription>
                                                 </AlertDialogHeader>
                                                 <AlertDialogFooter>
