@@ -23,7 +23,7 @@ export function LandingHeader() {
         <div className="mr-4 flex items-center">
           <Link href="/" className="mr-6 flex items-center space-x-2">
             <BookOpenCheck className="h-6 w-6 text-primary" />
-            <span className="font-bold">PrashikshanConnect</span>
+            <span className="font-bold">Skill Sync Intern</span>
           </Link>
         </div>
         

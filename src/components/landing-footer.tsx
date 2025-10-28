@@ -40,14 +40,14 @@ export function LandingFooter() {
             <div>
               <div className="flex items-center space-x-2">
                 <BookOpenCheck className="h-8 w-8 text-primary" />
-                <span className="text-xl font-bold">PrashikshanConnect</span>
+                <span className="text-xl font-bold">Skill Sync Intern</span>
               </div>
               <p className="mt-4 text-sm text-muted-foreground">
                 Bridging the gap between academia and industry.
               </p>
             </div>
             <p className="mt-8 text-sm text-muted-foreground md:mt-0">
-              © {new Date().getFullYear()} PrashikshanConnect.
+              © {new Date().getFullYear()} Skill Sync Intern.
             </p>
           </div>
           {footerSections.map((section) => (

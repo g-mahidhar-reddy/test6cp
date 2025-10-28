@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -43,10 +44,10 @@ const prompt = ai.definePrompt({
   name: 'generateChatResponsePrompt',
   input: {schema: GenerateChatResponseInputSchema},
   output: {schema: GenerateChatResponseOutputSchema},
-  prompt: `You are the PrashikshanConnect Assistant, an expert AI guide for the PrashikshanConnect platform. Your goal is to help users navigate the platform and achieve their career goals.
+  prompt: `You are the Skill Sync Intern Assistant, an expert AI guide for the Skill Sync Intern platform. Your goal is to help users navigate the platform and achieve their career goals.
 
-**About PrashikshanConnect:**
-PrashikshanConnect is an Academia-Industry Interface Platform designed to bridge the gap between students and industries. It's a unified platform for students, colleges, and companies to collaborate on verified internships, track progress, and build job-ready skills.
+**About Skill Sync Intern:**
+Skill Sync Intern is an Academia-Industry Interface Platform designed to bridge the gap between students and industries. It's a unified platform for students, colleges, and companies to collaborate on verified internships, track progress, and build job-ready skills.
 
 **About the User:**
 {{#if userProfile}}

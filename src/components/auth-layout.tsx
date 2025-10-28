@@ -1,3 +1,4 @@
+
 import Link from 'next/link';
 import { BookOpenCheck } from 'lucide-react';
 
@@ -8,7 +9,7 @@ export function AuthLayout({ children }: { children: React.ReactNode }) {
         <div className="mb-8 text-center">
           <Link href="/" className="inline-flex items-center space-x-2">
             <BookOpenCheck className="h-8 w-8 text-primary" />
-            <span className="text-2xl font-bold">PrashikshanConnect</span>
+            <span className="text-2xl font-bold">Skill Sync Intern</span>
           </Link>
         </div>
         {children}
