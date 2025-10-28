@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { MoreHorizontal, Trash2, Edit, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { collection, query, orderBy, doc, deleteDoc, updateDoc } from "firebase/firestore";
@@ -171,36 +171,51 @@ function StudentApplicationsView() {
   }
 
   const renderActionCell = (app: Application) => {
-    switch(app.status) {
-      case 'pending':
-        return (
-          <Button variant="outline" size="sm" onClick={() => handleOpenAssessment(app)}>
-            Take Assessment
-          </Button>
-        );
-      case 'accepted':
-        return (
-          <Button variant="default" size="sm" onClick={() => handleMarkAsCompleted(app)}>
-            Mark as Completed
-          </Button>
-        );
-      case 'completed':
-        return (
-           <Button variant="secondary" size="sm" onClick={() => handleViewCertificate(app)}>
-             <Award className="mr-2 h-4 w-4" /> View Certificate
-          </Button>
-        );
-      case 'rejected':
-        return <span className="text-sm text-muted-foreground">Application Rejected</span>
-      default: // for 'reviewed', 'shortlisted'
-        return (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                  <Button variant="destructive" size="sm" disabled={isDeleting === app.id}>
-                  {isDeleting === app.id ? 'Withdrawing...' : 'Withdraw'}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
+    return (
+        <AlertDialog>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button aria-haspopup="true" size="icon" variant="ghost">
+                        <MoreHorizontal className="h-4 w-4" />
+                        <span className="sr-only">Toggle menu</span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {app.status === 'pending' && (
+                        <DropdownMenuItem onSelect={() => handleOpenAssessment(app)}>
+                            Take Assessment
+                        </DropdownMenuItem>
+                    )}
+                    {app.status === 'accepted' && (
+                        <DropdownMenuItem onSelect={() => handleMarkAsCompleted(app)}>
+                            Mark as Completed
+                        </DropdownMenuItem>
+                    )}
+                    {app.status === 'completed' && (
+                        <DropdownMenuItem onSelect={() => handleViewCertificate(app)}>
+                            <Award className="mr-2 h-4 w-4" />
+                            View Certificate
+                        </DropdownMenuItem>
+                    )}
+                     {app.status === 'rejected' && (
+                        <DropdownMenuItem disabled>Application Rejected</DropdownMenuItem>
+                    )}
+                    {(app.status === 'pending' || app.status === 'accepted') && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <AlertDialogTrigger asChild>
+                                <DropdownMenuItem className="text-destructive" disabled={isDeleting === app.id}>
+                                    {isDeleting === app.id ? 'Withdrawing...' : 'Withdraw Application'}
+                                </DropdownMenuItem>
+                            </AlertDialogTrigger>
+                        </>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+             <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                   <AlertDialogDescription>
@@ -213,10 +228,9 @@ function StudentApplicationsView() {
                     Confirm Withdraw
                   </AlertDialogAction>
                 </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-        )
-    }
+            </AlertDialogContent>
+        </AlertDialog>
+    );
   }
   
   return (
@@ -401,3 +415,5 @@ export default function ApplicationsPage() {
   }
   return <StudentApplicationsView />;
 }
+
+    
