@@ -24,7 +24,8 @@ interface SkillChallengeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   skill: string;
-  onChallengeComplete: (skill: string, passed: boolean) => void;
+  title?: string;
+  onChallengeComplete: (passed: boolean) => void;
 }
 
 const PASS_THRESHOLD = 0.7; // 70%
@@ -33,6 +34,7 @@ export function SkillChallengeDialog({
   open,
   onOpenChange,
   skill,
+  title,
   onChallengeComplete,
 }: SkillChallengeDialogProps) {
   const { toast } = useToast();
@@ -97,8 +99,10 @@ export function SkillChallengeDialog({
     }
   }
 
-  const handleClose = (passed: boolean) => {
-    onChallengeComplete(skill, passed);
+  const handleClose = () => {
+    const passed = score >= PASS_THRESHOLD;
+    onChallengeComplete(passed);
+    onOpenChange(false);
   }
 
   const currentQuestion: Question | undefined = challenge?.questions[currentQuestionIndex];
@@ -109,7 +113,7 @@ export function SkillChallengeDialog({
        return (
         <div className="flex flex-col items-center justify-center h-64">
             <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
-            <p className="text-muted-foreground font-semibold">Generating your skill challenge...</p>
+            <p className="text-muted-foreground font-semibold">Generating your assessment...</p>
             <p className="text-sm text-muted-foreground">This may take a moment.</p>
         </div>
       )
@@ -120,13 +124,13 @@ export function SkillChallengeDialog({
       return (
          <div className="flex flex-col items-center justify-center h-64 text-center">
            {passed ? <CheckCircle className="h-16 w-16 text-green-500 mb-4" /> : <XCircle className="h-16 w-16 text-destructive mb-4" />}
-           <h3 className="text-2xl font-bold">{passed ? "Congratulations!" : "Keep Practicing!"}</h3>
+           <h3 className="text-2xl font-bold">{passed ? "Assessment Passed!" : "Assessment Failed"}</h3>
            <p className="text-lg mt-2">You scored {Math.round(score * 100)}%</p>
            <p className="text-muted-foreground mt-1">
-             {passed ? `The skill "${skill}" has been added to your profile.` : `You needed ${PASS_THRESHOLD * 100}% to pass. Don't worry, you can try again later!`}
+             {passed ? "Your application status will now be updated to 'accepted'." : `You needed ${PASS_THRESHOLD * 100}% to pass. Your application has been marked as 'rejected'.`}
            </p>
            <DialogFooter className="mt-8 sm:justify-center">
-             <Button onClick={() => handleClose(passed)}>Close</Button>
+             <Button onClick={handleClose}>Close</Button>
            </DialogFooter>
          </div>
       )
@@ -159,15 +163,15 @@ export function SkillChallengeDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={isFinished ? () => handleClose(score >= PASS_THRESHOLD) : onOpenChange}>
+    <Dialog open={open} onOpenChange={isFinished ? handleClose : onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
              <ShieldQuestion />
-             Skill Challenge: {skill}
+             {title || `Skill Challenge: ${skill}`}
           </DialogTitle>
           <DialogDescription>
-            Answer {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to validate this skill.
+            Answer {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to pass this assessment.
           </DialogDescription>
         </DialogHeader>
         

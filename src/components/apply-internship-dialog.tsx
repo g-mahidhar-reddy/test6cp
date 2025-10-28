@@ -45,12 +45,13 @@ export function ApplyInternshipDialog({ internship }: { internship: Internship }
     const applicationData = {
         studentId: user.id,
         internshipId: internship.id,
-        status: 'pending' as ApplicationStatus,
+        status: 'assessment-pending' as ApplicationStatus,
         appliedDate: serverTimestamp(),
         internshipDetails: { // Denormalizing data for easier access
             title: internship.title,
             companyName: internship.companyName,
             companyLogoUrl: internship.companyLogoUrl,
+            requiredSkills: internship.requiredSkills,
         },
          studentDetails: {
             id: user.id,
@@ -66,7 +67,7 @@ export function ApplyInternshipDialog({ internship }: { internship: Internship }
         
         toast({
             title: "Application Submitted!",
-            description: `Your application for ${internship.title} has been sent.`,
+            description: `Next step: complete the skill assessment for ${internship.title}.`,
         });
         setOpen(false); // Close the dialog on success
     } catch (error) {

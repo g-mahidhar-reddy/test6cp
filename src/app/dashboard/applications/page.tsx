@@ -17,14 +17,14 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { MoreHorizontal, Trash2 } from "lucide-react";
+import { MoreHorizontal, Trash2, Edit, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuLabel, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/auth-context";
 import { useCollection } from "@/firebase/firestore/use-collection";
-import { collection, query, orderBy, doc, deleteDoc } from "firebase/firestore";
+import { collection, query, orderBy, doc, deleteDoc, updateDoc } from "firebase/firestore";
 import { useFirestore } from "@/firebase";
-import type { Application } from "@/lib/types";
+import type { Application, ApplicationStatus } from "@/lib/types";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import {
@@ -36,17 +36,25 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { FirestorePermissionError } from "@/firebase/errors";
 import { errorEmitter } from "@/firebase/error-emitter";
+import { SkillChallengeDialog } from "@/components/skill-challenge-dialog";
+import { CertificateViewerDialog } from "@/components/certificate-viewer-dialog";
 
 function StudentApplicationsView() {
   const { user } = useAuth();
   const firestore = useFirestore();
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
+
+  const [isChallengeDialogOpen, setIsChallengeDialogOpen] = useState(false);
+  const [selectedApplication, setSelectedApplication] = useState<Application | null>(null);
+
+  const [isCertViewerOpen, setIsCertViewerOpen] = useState(false);
+  const [certToView, setCertToView] = useState<Application | null>(null);
+
 
   const applicationsQuery = useMemo(() => {
     if (!user || !firestore) return null;
@@ -90,76 +98,196 @@ function StudentApplicationsView() {
       setIsDeleting(null);
     }
   };
+
+  const handleOpenAssessment = (app: Application) => {
+    setSelectedApplication(app);
+    setIsChallengeDialogOpen(true);
+  };
+
+  const onAssessmentComplete = async (app: Application, passed: boolean) => {
+    if (!user || !firestore) return;
+    setIsChallengeDialogOpen(false);
+    
+    const newStatus: ApplicationStatus = passed ? 'accepted' : 'rejected';
+    const appDocRef = doc(firestore, `users/${user.id}/applications`, app.id);
+    
+    try {
+      await updateDoc(appDocRef, { status: newStatus });
+      toast({
+        title: passed ? "Assessment Passed!" : "Assessment Failed",
+        description: passed ? "Congratulations! Your application is now accepted." : "Don't worry, keep practicing and apply for other internships.",
+        variant: passed ? "default" : "destructive",
+      });
+    } catch (error) {
+      const permissionError = new FirestorePermissionError({
+        path: appDocRef.path,
+        operation: 'update',
+        requestResourceData: { status: newStatus },
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    }
+    setSelectedApplication(null);
+  };
+
+  const handleMarkAsCompleted = async (app: Application) => {
+    if (!user || !firestore) return;
+
+    const appDocRef = doc(firestore, `users/${user.id}/applications`, app.id);
+    try {
+      await updateDoc(appDocRef, { status: 'completed' });
+      toast({
+        title: "Internship Completed!",
+        description: `Congratulations on completing your internship at ${app.internshipDetails?.companyName}.`,
+      });
+    } catch (error) {
+       const permissionError = new FirestorePermissionError({
+        path: appDocRef.path,
+        operation: 'update',
+        requestResourceData: { status: 'completed' },
+      });
+      errorEmitter.emit('permission-error', permissionError);
+    }
+  };
+
+  const handleViewCertificate = (app: Application) => {
+    setCertToView(app);
+    setIsCertViewerOpen(true);
+  };
+  
+  const getStatusBadge = (status: ApplicationStatus) => {
+    switch (status) {
+      case 'accepted':
+      case 'assessment-passed':
+      case 'completed':
+        return 'default';
+      case 'rejected':
+      case 'assessment-failed':
+        return 'destructive';
+      case 'assessment-pending':
+        return 'secondary';
+      default:
+        return 'outline';
+    }
+  }
+
+  const renderActionCell = (app: Application) => {
+    switch(app.status) {
+      case 'assessment-pending':
+        return (
+          <Button variant="outline" size="sm" onClick={() => handleOpenAssessment(app)}>
+            Take Assessment
+          </Button>
+        );
+      case 'accepted':
+        return (
+          <Button variant="default" size="sm" onClick={() => handleMarkAsCompleted(app)}>
+            Mark as Completed
+          </Button>
+        );
+      case 'completed':
+        return (
+           <Button variant="secondary" size="sm" onClick={() => handleViewCertificate(app)}>
+             <Award className="mr-2 h-4 w-4" /> View Certificate
+          </Button>
+        );
+      case 'rejected':
+      case 'assessment-failed':
+        return <span className="text-sm text-muted-foreground">Application Rejected</span>
+      default: // for 'pending', 'reviewed', 'shortlisted'
+        return (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                  <Button variant="destructive" size="sm" disabled={isDeleting === app.id}>
+                  {isDeleting === app.id ? 'Withdrawing...' : 'Withdraw'}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. This will permanently withdraw your application for the <strong>{app.internshipDetails?.title}</strong> internship.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => handleWithdraw(app.id)}>
+                    Confirm Withdraw
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+        )
+    }
+  }
   
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>My Applications</CardTitle>
-        <CardDescription>Track the status of all your internship applications.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Internship</TableHead>
-              <TableHead>Company</TableHead>
-              <TableHead>Applied On</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>My Applications</CardTitle>
+          <CardDescription>Track the status of all your internship applications.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  Loading your applications...
-                </TableCell>
+                <TableHead>Internship</TableHead>
+                <TableHead>Company</TableHead>
+                <TableHead>Applied On</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
-            ) : applications && applications.length > 0 ? (
-              applications.map((app) => (
-                <TableRow key={app.id}>
-                  <TableCell className="font-medium">{app.internshipDetails?.title}</TableCell>
-                  <TableCell>{app.internshipDetails?.companyName}</TableCell>
-                  <TableCell>{formatDate(app.appliedDate)}</TableCell>
-                  <TableCell>
-                    <Badge variant={app.status === 'accepted' ? 'default' : app.status === 'rejected' ? 'destructive' : 'secondary'}>{app.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                         <Button variant="destructive" size="sm" disabled={isDeleting === app.id}>
-                          {isDeleting === app.id ? 'Withdrawing...' : 'Withdraw'}
-                        </Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This action cannot be undone. This will permanently withdraw your application for the <strong>{app.internshipDetails?.title}</strong> internship.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={() => handleWithdraw(app.id)}>
-                            Confirm Withdraw
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+            </TableHeader>
+            <TableBody>
+              {isLoading ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    Loading your applications...
                   </TableCell>
                 </TableRow>
-              ))
-            ) : (
-               <TableRow>
-                <TableCell colSpan={5} className="h-24 text-center">
-                  You haven't applied to any internships yet.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+              ) : applications && applications.length > 0 ? (
+                applications.map((app) => (
+                  <TableRow key={app.id}>
+                    <TableCell className="font-medium">{app.internshipDetails?.title}</TableCell>
+                    <TableCell>{app.internshipDetails?.companyName}</TableCell>
+                    <TableCell>{formatDate(app.appliedDate)}</TableCell>
+                    <TableCell>
+                      <Badge variant={getStatusBadge(app.status)}>{app.status.replace('-', ' ')}</Badge>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {renderActionCell(app)}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-24 text-center">
+                    You haven't applied to any internships yet.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+      {selectedApplication && (
+        <SkillChallengeDialog
+          open={isChallengeDialogOpen}
+          onOpenChange={setIsChallengeDialogOpen}
+          skill={selectedApplication.internshipDetails?.requiredSkills?.[0] || 'General Aptitude'}
+          title={`Assessment for ${selectedApplication.internshipDetails?.title}`}
+          onChallengeComplete={(passed) => onAssessmentComplete(selectedApplication, passed)}
+        />
+      )}
+      {certToView && user &&(
+        <CertificateViewerDialog
+          open={isCertViewerOpen}
+          onOpenChange={setIsCertViewerOpen}
+          application={certToView}
+          user={user}
+        />
+      )}
+    </>
   );
 }
 

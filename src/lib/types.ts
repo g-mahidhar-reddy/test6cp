@@ -42,7 +42,7 @@ export interface Internship {
   postedBy: string; // Industry user ID
 }
 
-export type ApplicationStatus = 'pending' | 'reviewed' | 'shortlisted' | 'accepted' | 'rejected' | 'completed';
+export type ApplicationStatus = 'pending' | 'reviewed' | 'shortlisted' | 'accepted' | 'rejected' | 'completed' | 'assessment-pending' | 'assessment-passed' | 'assessment-failed';
 
 export interface Application {
   id: string;
