@@ -13,10 +13,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { Loader2, ShieldQuestion } from 'lucide-react';
+import { Loader2, ShieldQuestion, CheckCircle, XCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getSkillChallenge } from '@/ai/flows/skill-challenge-actions';
-import type { SkillChallenge } from '@/lib/ai-skill-challenge-types';
+import type { SkillChallenge, Question } from '@/lib/ai-skill-challenge-types';
+import { Progress } from '@/components/ui/progress';
+import { Card, CardContent } from '@/components/ui/card';
 
 interface SkillChallengeDialogProps {
   open: boolean;
@@ -25,6 +27,8 @@ interface SkillChallengeDialogProps {
   onChallengeComplete: (skill: string, passed: boolean) => void;
 }
 
+const PASS_THRESHOLD = 0.7; // 70%
+
 export function SkillChallengeDialog({
   open,
   onOpenChange,
@@ -32,21 +36,30 @@ export function SkillChallengeDialog({
   onChallengeComplete,
 }: SkillChallengeDialogProps) {
   const { toast } = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isGenerating, startTransition] = useTransition();
   const [challenge, setChallenge] = useState<SkillChallenge | null>(null);
-  const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [userAnswers, setUserAnswers] = useState<(string | null)[]>([]);
+  const [isFinished, setIsFinished] = useState(false);
+  const [score, setScore] = useState(0);
 
   useEffect(() => {
     if (open) {
       // Reset state when dialog opens
       setChallenge(null);
-      setSelectedAnswer(null);
+      setCurrentQuestionIndex(0);
+      setUserAnswers([]);
+      setIsFinished(false);
+      setScore(0);
       
       startTransition(async () => {
         try {
           const result = await getSkillChallenge({ skill });
+          if (!result || result.questions.length === 0) {
+            throw new Error("AI failed to generate questions.");
+          }
           setChallenge(result);
+          setUserAnswers(new Array(result.questions.length).fill(null));
         } catch (error) {
           console.error("Failed to get skill challenge:", error);
           toast({
@@ -60,66 +73,106 @@ export function SkillChallengeDialog({
     }
   }, [open, skill, toast, onOpenChange]);
 
-  const handleSubmit = () => {
-    setIsSubmitting(true);
-    // In a real app, you might have an AI call here to grade the answer.
-    // For this simulation, we'll just check if the selected answer is the correct one.
-    const passed = selectedAnswer === challenge?.correctAnswer;
-    
-    // Simulate network delay
-    setTimeout(() => {
-      onChallengeComplete(skill, passed);
-      setIsSubmitting(false);
-    }, 1000);
+  const handleAnswerSelect = (answer: string) => {
+    const newAnswers = [...userAnswers];
+    newAnswers[currentQuestionIndex] = answer;
+    setUserAnswers(newAnswers);
   };
+  
+  const handleNext = () => {
+    if (!challenge) return;
+    if (currentQuestionIndex < challenge.questions.length - 1) {
+      setCurrentQuestionIndex(prev => prev + 1);
+    } else {
+      // Finished the quiz
+      let correctAnswers = 0;
+      challenge.questions.forEach((q, index) => {
+        if(userAnswers[index] === q.correctAnswer) {
+          correctAnswers++;
+        }
+      });
+      const finalScore = correctAnswers / challenge.questions.length;
+      setScore(finalScore);
+      setIsFinished(true);
+    }
+  }
+
+  const handleClose = (passed: boolean) => {
+    onChallengeComplete(skill, passed);
+  }
+
+  const currentQuestion: Question | undefined = challenge?.questions[currentQuestionIndex];
+  const progress = challenge ? ((currentQuestionIndex + 1) / challenge.questions.length) * 100 : 0;
+  
+  const renderContent = () => {
+    if (isGenerating || !challenge) {
+       return (
+        <div className="flex flex-col items-center justify-center h-64">
+            <Loader2 className="h-10 w-10 animate-spin text-primary mb-4" />
+            <p className="text-muted-foreground font-semibold">Generating your skill challenge...</p>
+            <p className="text-sm text-muted-foreground">This may take a moment.</p>
+        </div>
+      )
+    }
+
+    if(isFinished) {
+      const passed = score >= PASS_THRESHOLD;
+      return (
+         <div className="flex flex-col items-center justify-center h-64 text-center">
+           {passed ? <CheckCircle className="h-16 w-16 text-green-500 mb-4" /> : <XCircle className="h-16 w-16 text-destructive mb-4" />}
+           <h3 className="text-2xl font-bold">{passed ? "Congratulations!" : "Keep Practicing!"}</h3>
+           <p className="text-lg mt-2">You scored {Math.round(score * 100)}%</p>
+           <p className="text-muted-foreground mt-1">
+             {passed ? `The skill "${skill}" has been added to your profile.` : `You needed ${PASS_THRESHOLD * 100}% to pass. Don't worry, you can try again later!`}
+           </p>
+           <DialogFooter className="mt-8 sm:justify-center">
+             <Button onClick={() => handleClose(passed)}>Close</Button>
+           </DialogFooter>
+         </div>
+      )
+    }
+
+    return (
+        <div>
+          <Progress value={progress} className="mb-4"/>
+          <p className="text-sm text-muted-foreground mb-2">Question {currentQuestionIndex + 1} of {challenge.questions.length}</p>
+          <Card>
+            <CardContent className="p-6">
+              <p className="font-semibold text-lg mb-6">{currentQuestion?.question}</p>
+              <RadioGroup onValueChange={handleAnswerSelect} value={userAnswers[currentQuestionIndex] || undefined}>
+                {currentQuestion?.options.map((option, index) => (
+                  <Label key={index} htmlFor={`option-${index}`} className="flex items-center space-x-3 rounded-md border p-4 hover:bg-accent has-[:checked]:border-primary">
+                    <RadioGroupItem value={option} id={`option-${index}`} />
+                    <span>{option}</span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </CardContent>
+          </Card>
+           <DialogFooter className="mt-6">
+            <Button onClick={handleNext} disabled={!userAnswers[currentQuestionIndex]}>
+              {currentQuestionIndex < challenge.questions.length - 1 ? 'Next Question' : 'Finish & See Score'}
+            </Button>
+          </DialogFooter>
+        </div>
+    )
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+    <Dialog open={open} onOpenChange={isFinished ? () => handleClose(score >= PASS_THRESHOLD) : onOpenChange}>
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
              <ShieldQuestion />
              Skill Challenge: {skill}
           </DialogTitle>
           <DialogDescription>
-            To add this skill to your profile, please answer the following question correctly.
+            Answer {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to validate this skill.
           </DialogDescription>
         </DialogHeader>
         
-        <div className="py-4">
-          {isPending || !challenge ? (
-            <div className="flex flex-col items-center justify-center h-40">
-              <Loader2 className="h-8 w-8 animate-spin text-primary mb-4" />
-              <p className="text-muted-foreground">Generating challenge...</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <p className="font-semibold">{challenge.question}</p>
-              <RadioGroup onValueChange={setSelectedAnswer} value={selectedAnswer || undefined}>
-                {challenge.options.map((option, index) => (
-                  <div key={index} className="flex items-center space-x-2">
-                    <RadioGroupItem value={option} id={`option-${index}`} />
-                    <Label htmlFor={`option-${index}`}>{option}</Label>
-                  </div>
-                ))}
-              </RadioGroup>
-            </div>
-          )}
-        </div>
+        {renderContent()}
 
-        <DialogFooter>
-          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
-            Cancel
-          </Button>
-          <Button onClick={handleSubmit} disabled={!selectedAnswer || isPending || isSubmitting}>
-            {isSubmitting ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Submitting...
-              </>
-            ) : 'Submit Answer'}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

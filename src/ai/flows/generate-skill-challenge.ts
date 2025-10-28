@@ -2,9 +2,9 @@
 'use server';
 
 /**
- * @fileOverview Generates a simple multiple-choice question to validate a user's skill.
+ * @fileOverview Generates a multiple-choice quiz to validate a user's skill.
  *
- * - generateSkillChallenge - A function that creates a single quiz question.
+ * - generateSkillChallenge - A function that creates a 10-question quiz.
  * - SkillChallengeInput - The input type for the function.
  * - SkillChallenge - The return type for the function.
  */
@@ -22,15 +22,15 @@ const prompt = ai.definePrompt({
   input: {schema: SkillChallengeInputSchema},
   output: {schema: SkillChallengeSchema},
   prompt: `You are an expert quiz master for technical and business skills.
-Your task is to create one simple, clear, multiple-choice question to test a user's basic knowledge of a given skill.
+Your task is to create a quiz with 10 simple, clear, multiple-choice questions to test a user's basic knowledge of a given skill.
 
-The question should be fundamental and something a beginner with real knowledge should be able to answer.
-Provide 4 options, where one is clearly correct and the others are plausible but incorrect.
+Each question should be fundamental and something a beginner with real knowledge should be able to answer.
+For each question, provide 4 options, where one is clearly correct and the others are plausible but incorrect.
 The options should not be "All of the above" or "None of the above".
 
 Skill to test: {{skill}}
 
-Generate the question and options now.
+Generate the 10-question quiz now.
 `,
 });
 
