@@ -135,9 +135,7 @@ function AccountTab() {
   
     setIsUploadingCert(true);
     const localFile = selectedCertFile;
-    const toastId = `upload-${localFile.name}`;
-
-    toast({ id: toastId, title: "Uploading...", description: `Your certificate "${localFile.name}" is being uploaded.` });
+    toast({ title: "Uploading...", description: `Your certificate "${localFile.name}" is being uploaded.` });
 
     try {
       const certificateId = doc(collection(firestore, 'certificates')).id;
@@ -156,41 +154,50 @@ function AccountTab() {
       
       await setDoc(certDocRef, newCertificateData);
       
-      // We need to fetch the newly created doc to get the server timestamp
       const newDocSnap = await getDoc(certDocRef);
 
       setCertificates(prevCerts => [...prevCerts, { id: newDocSnap.id, ...newDocSnap.data() } as CertificateType]);
       setSelectedCertFile(null); // Clear the file input
       (document.getElementById('certificate-upload') as HTMLInputElement).value = '';
 
-
       toast({
-        id: toastId,
         title: "Success!",
         description: `${localFile.name} has been securely saved.`,
       });
 
     } catch (error: any) {
-      console.error("Certificate upload failed:", error);
-      
-      const errorCode = error.code || 'unknown';
-      let errorMessage = `Could not upload ${localFile.name}. Please try again.`;
+        console.error("Certificate upload failed with error:", error);
+        
+        const errorCode = error.code || 'unknown-error';
+        let errorMessage = "An unknown error occurred. Please check the browser console for details.";
 
-      if (errorCode === 'storage/unauthorized') {
-          errorMessage = "Permission Denied. Please check your Storage Security Rules in the Firebase Console.";
-      } else if (errorCode === 'storage/object-not-found') {
-          errorMessage = "Storage path not found. Contact support.";
-      } else if (errorCode === 'storage/bucket-not-found') {
-          errorMessage = "Firebase Storage bucket not found. Please ensure Storage is enabled in your Firebase project.";
-      }
+        switch (errorCode) {
+            case 'storage/unauthorized':
+                errorMessage = "Permission Denied. You do not have permission to upload files. Please check your Storage Security Rules in the Firebase Console.";
+                break;
+            case 'storage/object-not-found':
+                errorMessage = "File path not found. It seems there's a configuration issue with the storage path.";
+                break;
+            case 'storage/bucket-not-found':
+                errorMessage = "Firebase Storage bucket not found. Please ensure Storage is enabled in your Firebase project and the bucket name is correct.";
+                break;
+            case 'storage/project-not-found':
+                errorMessage = "Firebase project not found. The Firebase configuration might be incorrect.";
+                break;
+            case 'storage/quota-exceeded':
+                errorMessage = "You have exceeded your storage quota. This is part of the free plan limit.";
+                break;
+             case 'storage/unauthenticated':
+                errorMessage = "User is not authenticated. Please log out and log back in.";
+                break;
+        }
 
-      toast({
-        id: toastId,
-        variant: "destructive",
-        title: "Upload Failed",
-        description: `Error: ${errorCode}. ${errorMessage}`,
-        duration: 9000,
-      });
+        toast({
+            variant: "destructive",
+            title: `Upload Failed: ${errorCode}`,
+            description: errorMessage,
+            duration: 9000,
+        });
 
     } finally {
       setIsUploadingCert(false);
