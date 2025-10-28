@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, X, Check, ChevronsUpDown, Loader2 } from "lucide-react";
+import { User, Settings, Bell, Shield, HelpCircle, Linkedin, Mail, Upload, FileText, Download, Trash2, X, Check, ChevronsUpDown, Loader2, Plus } from "lucide-react";
 import { useAuth } from "@/contexts/auth-context";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Switch } from "@/components/ui/switch";
@@ -52,6 +52,7 @@ function AccountTab() {
   
   const [profileData, setProfileData] = useState<Partial<UserType>>({});
   const [userSkills, setUserSkills] = useState<Skill[]>([]);
+  const [newSkill, setNewSkill] = useState("");
   
   const [certificates, setCertificates] = useState<CertificateType[]>([]);
   const { firebaseApp } = useFirebase();
@@ -224,7 +225,7 @@ function AccountTab() {
   const onChallengeComplete = (skill: string, passed: boolean) => {
     setIsChallengeDialogOpen(false);
     if(passed) {
-      const newSkill = { name: skill, type: 'Validated' }; // Add a type or level if desired
+      const newSkill: Skill = { name: skill, type: 'verified' };
       setUserSkills(prev => [...prev, newSkill]);
        toast({
         title: "Skill Added!",
@@ -238,6 +239,20 @@ function AccountTab() {
       });
     }
     setSkillToChallenge(null);
+  }
+
+  const handleAddUnverifiedSkill = () => {
+    if (newSkill && !userSkills.some(s => s.name.toLowerCase() === newSkill.toLowerCase())) {
+        const skillToAdd: Skill = { name: newSkill, type: 'unverified' };
+        setUserSkills(prev => [...prev, skillToAdd]);
+        setNewSkill(""); // Clear input
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Skill already exists",
+            description: "You've already added this skill to your profile.",
+        })
+    }
   }
 
   const handleRemoveSkill = (skillToRemove: string) => {
@@ -457,26 +472,50 @@ function AccountTab() {
         <Card>
             <CardHeader>
                 <CardTitle>Skills & Expertise</CardTitle>
-                <CardDescription>Add skills to your profile to get better internship recommendations. You'll need to pass a quick challenge for each skill.</CardDescription>
+                <CardDescription>Add skills to your profile to get better internship recommendations. Validated skills appear in green.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
                  <div>
-                    <h4 className="font-medium text-sm mb-2">Your Validated Skills</h4>
+                    <h4 className="font-medium text-sm mb-2">Your Skills</h4>
                      <div className="flex flex-wrap gap-2">
                         {userSkills.length > 0 ? userSkills.map(skill => (
-                             <Badge key={skill.name} variant="secondary" className="flex items-center gap-1.5 pr-1 text-base">
+                            <Badge 
+                                key={skill.name}
+                                variant={skill.type === 'verified' ? 'default' : 'destructive'}
+                                className={cn("flex items-center gap-1.5 pr-1 text-base", skill.type === 'verified' && "border-green-300 bg-green-100 text-green-800 dark:border-green-800 dark:bg-green-900/50 dark:text-green-300")}
+                            >
                                 {skill.name}
                                 <button onClick={() => handleRemoveSkill(skill.name)} className="rounded-full hover:bg-background/50 p-0.5">
                                     <X className="h-3 w-3" />
                                     <span className="sr-only">Remove {skill.name}</span>
                                 </button>
                             </Badge>
-                        )) : <p className="text-sm text-muted-foreground">Add skills by searching below.</p>}
+                        )) : <p className="text-sm text-muted-foreground">Add skills by searching or creating them below.</p>}
                      </div>
                 </div>
-                 <div className="space-y-4">
-                    <Label>Add a New Skill</Label>
-                    <SkillSearch onSkillSelect={handleAttemptAddSkill} disabledSkills={userSkills.map(s => s.name)} />
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                    <div className="space-y-2">
+                        <Label>Add a Verified Skill</Label>
+                        <p className="text-sm text-muted-foreground">Search for a skill and pass a quick challenge to get it validated.</p>
+                        <SkillSearch onSkillSelect={handleAttemptAddSkill} disabledSkills={userSkills.map(s => s.name)} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="unverified-skill">Add an Unverified Skill</Label>
+                        <p className="text-sm text-muted-foreground">Can't find a skill? Add your own. It will be marked as unverified.</p>
+                        <div className="flex w-full items-center space-x-2">
+                            <Input 
+                                id="unverified-skill" 
+                                placeholder="e.g., Public Speaking" 
+                                value={newSkill} 
+                                onChange={(e) => setNewSkill(e.target.value)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleAddUnverifiedSkill()}
+                            />
+                            <Button type="button" size="icon" onClick={handleAddUnverifiedSkill} disabled={!newSkill}>
+                                <Plus className="h-4 w-4" />
+                                <span className="sr-only">Add Skill</span>
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             </CardContent>
              <CardFooter className="border-t px-6 py-4 flex justify-end">

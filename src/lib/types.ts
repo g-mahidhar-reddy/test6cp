@@ -24,8 +24,7 @@ export interface User {
 
 export interface Skill {
     name: string;
-    level?: string;
-    type?: string;
+    type: 'verified' | 'unverified';
 }
 
 export interface Internship {

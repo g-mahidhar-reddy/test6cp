@@ -10,7 +10,7 @@ const UserProfileSchema = z.object({
     branch: z.string().optional().describe('The user\'s academic branch or major.'),
     semester: z.number().optional().describe('The user\'s current semester.'),
     gpa: z.number().optional().describe('The user\'s Grade Point Average.'),
-    skills: z.array(z.object({ name: z.string(), level: z.string().optional(), type: z.string().optional() })).optional().describe('A list of the user\'s skills.'),
+    skills: z.array(z.object({ name: z.string(), type: z.enum(['verified', 'unverified']) })).optional().describe('A list of the user\'s skills.'),
     certifications: z.array(z.string()).optional().describe('A list of the user\'s certifications.'),
 });
 

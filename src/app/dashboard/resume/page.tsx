@@ -1,4 +1,5 @@
 
+
 'use client';
 import {
   Card,
@@ -96,7 +97,7 @@ export default function ResumePage() {
     const generateInitialMarkdown = () => {
         if (!editableProfile) return '';
         
-        const skillsText = editableProfile.skills?.map(skill => `- **${skill.type || 'General'}:** ${skill.name}`).join('\n') || '- Add your skills in Settings';
+        const skillsText = editableProfile.skills?.map(skill => `- ${skill.name} (${skill.type})`).join('\n') || '- Add your skills in Settings';
         const certsText = editableProfile.certifications?.map(cert => `- ${cert}`).join('\n') || '- Add your certifications in Settings';
         
         return `
