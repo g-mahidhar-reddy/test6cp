@@ -27,7 +27,7 @@ interface SkillChallengeDialogProps {
   skill: string;
   difficulty: InternshipDifficulty;
   title?: string;
-  onChallengeComplete: (passed: boolean) => void;
+  onChallengeComplete: (skill: string, passed: boolean) => void;
 }
 
 const PASS_THRESHOLD = 0.7; // 70%
@@ -65,12 +65,12 @@ export function SkillChallengeDialog({
           }
           setChallenge(result);
           setUserAnswers(new Array(result.questions.length).fill(null));
-        } catch (error) {
+        } catch (error: any) {
           console.error("Failed to get skill challenge:", error);
           toast({
             variant: "destructive",
             title: "Could not load challenge",
-            description: "There was a problem generating the skill challenge. Please try again.",
+            description: `There was a problem generating the skill challenge: ${error.message}`,
           });
           onOpenChange(false);
         }
@@ -104,7 +104,7 @@ export function SkillChallengeDialog({
 
   const handleClose = () => {
     const passed = score >= PASS_THRESHOLD;
-    onChallengeComplete(passed);
+    onChallengeComplete(skill, passed);
     onOpenChange(false);
   }
 
@@ -129,8 +129,8 @@ export function SkillChallengeDialog({
            {passed ? <CheckCircle className="h-16 w-16 text-green-500 mb-4" /> : <XCircle className="h-16 w-16 text-destructive mb-4" />}
            <h3 className="text-2xl font-bold">{passed ? "Assessment Passed!" : "Assessment Failed"}</h3>
            <p className="text-lg mt-2">You scored {Math.round(score * 100)}%</p>
-           <p className="text-muted-foreground mt-1">
-             {passed ? "Congratulations! Your application is now accepted." : `You needed ${PASS_THRESHOLD * 100}% to pass. Your application has been marked as 'rejected'.`}
+           <p className="text-muted-foreground mt-1 max-w-sm mx-auto">
+             {passed ? "Congratulations! The results will be reflected on your profile." : `You needed ${PASS_THRESHOLD * 100}% to pass. Don't worry, you can try again later!`}
            </p>
            <DialogFooter className="mt-8 sm:justify-center">
              <Button onClick={handleClose}>Close</Button>
@@ -174,7 +174,7 @@ export function SkillChallengeDialog({
              {title || `Skill Assessment: ${skill}`}
           </DialogTitle>
           <DialogDescription>
-            Answer at least {Math.round(PASS_THRESHOLD * 10)} out of 10 questions correctly to pass this assessment.
+            Answer at least {Math.round(PASS_THRESHOLD * (challenge?.questions.length || 10))} out of {challenge?.questions.length || 10} questions correctly to pass this assessment.
           </DialogDescription>
         </DialogHeader>
         

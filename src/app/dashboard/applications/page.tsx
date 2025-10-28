@@ -106,12 +106,11 @@ function StudentApplicationsView() {
     setIsChallengeDialogOpen(true);
   };
 
-  const onAssessmentComplete = async (app: Application, passed: boolean) => {
-    if (!user || !firestore) return;
-    setIsChallengeDialogOpen(false);
+  const onAssessmentComplete = async (skill: string, passed: boolean) => {
+    if (!user || !firestore || !selectedApplication) return;
     
     const newStatus: ApplicationStatus = passed ? 'accepted' : 'rejected';
-    const appDocRef = doc(firestore, `users/${user.id}/applications`, app.id);
+    const appDocRef = doc(firestore, `users/${user.id}/applications`, selectedApplication.id);
     
     try {
       await updateDoc(appDocRef, { status: newStatus });
@@ -128,6 +127,7 @@ function StudentApplicationsView() {
       });
       errorEmitter.emit('permission-error', permissionError);
     }
+    setIsChallengeDialogOpen(false);
     setSelectedApplication(null);
   };
 
@@ -290,7 +290,7 @@ function StudentApplicationsView() {
           skill={selectedApplication.internshipDetails?.requiredSkills?.[0] || 'General Aptitude'}
           difficulty={selectedApplication.internshipDetails?.difficulty || 'Easy'}
           title={`Assessment for ${selectedApplication.internshipDetails?.title}`}
-          onChallengeComplete={(passed) => onAssessmentComplete(selectedApplication, passed)}
+          onChallengeComplete={onAssessmentComplete}
         />
       )}
       {certToView && user &&(
