@@ -1,9 +1,11 @@
+
 import { z } from 'zod';
 
 // Schema for the student's profile
 export const StudentProfileSchema = z.object({
   studentId: z.string().describe('The unique ID of the student.'),
-  skills: z.string().describe("A comma-separated string of the student's skills."),
+  verifiedSkills: z.array(z.string()).optional().describe("A list of the student's skills that have been validated through an assessment."),
+  unverifiedSkills: z.array(z.string()).optional().describe("A list of skills the student has self-declared but not yet validated."),
   interests: z.array(z.string()).optional().describe("A list of the student's interests or career goals."),
   pastExperiences: z.string().optional().describe('A summary of past work or project experiences.'),
   academicAchievements: z.string().optional().describe('A summary of academic achievements, like GPA or relevant coursework.'),

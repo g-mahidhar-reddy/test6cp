@@ -23,14 +23,16 @@ export default function RecommendationsPage() {
   const studentProfile: StudentProfile | null = useMemo(() => {
     if (!user) return null;
 
-    // This is a placeholder for a more complex resume parsing logic.
-    // For now, we'll construct the description from existing profile fields.
+    const verifiedSkills = user.skills?.filter(s => s.type === 'verified').map(s => s.name) || [];
+    const unverifiedSkills = user.skills?.filter(s => s.type === 'unverified').map(s => s.name) || [];
+
     const pastExperiences = `College: ${user.college || 'N/A'}\nBranch: ${user.branch || 'N/A'}\nSemester: ${user.semester || 'N/A'}`;
     const academicAchievements = `GPA: ${user.gpa || 'N/A'}`;
 
     return {
       studentId: user.id,
-      skills: user.skills?.map(s => s.name).join(', ') || '',
+      verifiedSkills: verifiedSkills,
+      unverifiedSkills: unverifiedSkills,
       interests: [], // This could be a new field in the user profile
       pastExperiences,
       academicAchievements,
