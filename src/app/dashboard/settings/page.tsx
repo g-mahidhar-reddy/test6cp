@@ -223,22 +223,45 @@ function AccountTab() {
   
   const onChallengeComplete = (skill: string, passed: boolean) => {
     setIsChallengeDialogOpen(false);
-    if(passed) {
-      const newSkill: Skill = { name: skill, type: 'verified' };
-      setUserSkills(prev => [...prev, newSkill]);
-       toast({
-        title: "Skill Added!",
-        description: `You've successfully validated and added ${skill} to your profile.`,
-      });
-    } else {
-       toast({
-        variant: "destructive",
-        title: "Challenge Failed",
-        description: `Don't worry, you can try validating ${skill} again later.`,
-      });
-    }
     setSkillToChallenge(null);
-  }
+
+    if (passed) {
+        const newSkillToAdd: Skill = { name: skill, type: 'verified' };
+        
+        // Update local state immediately for responsiveness
+        const updatedSkills = [...userSkills, newSkillToAdd];
+        setUserSkills(updatedSkills);
+        
+        // Persist the change to Firestore
+        if (user && firestore) {
+            const userDocRef = doc(firestore, 'users', user.id);
+            updateDoc(userDocRef, { skills: updatedSkills })
+                .then(() => {
+                    setUser(prevUser => prevUser ? { ...prevUser, skills: updatedSkills } : null);
+                    toast({
+                        title: "Skill Added!",
+                        description: `You've successfully validated and added ${skill} to your profile.`,
+                    });
+                })
+                .catch((error) => {
+                    // Revert optimistic update on failure
+                    setUserSkills(userSkills);
+                    const permissionError = new FirestorePermissionError({
+                        path: userDocRef.path,
+                        operation: 'update',
+                        requestResourceData: { skills: updatedSkills },
+                    });
+                    errorEmitter.emit('permission-error', permissionError);
+                });
+        }
+    } else {
+        toast({
+            variant: "destructive",
+            title: "Challenge Failed",
+            description: `Don't worry, you can try validating ${skill} again later.`,
+        });
+    }
+  };
 
   const handleAddUnverifiedSkill = () => {
     if (newSkill && !userSkills.some(s => s.name.toLowerCase() === newSkill.toLowerCase())) {
@@ -826,5 +849,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    
