@@ -130,69 +130,71 @@ function AccountTab() {
     }
   };
 
-  const handleCertificateUpload = () => {
+  const handleCertificateUpload = async () => {
     if (!selectedCertFile || !user || !firestore) return;
   
     setIsUploadingCert(true);
-    const localFile = selectedCertFile; 
-    const certificateId = doc(collection(firestore, 'certificates')).id;
-    const storageRef = ref(storage, `certificates/${user.id}/${certificateId}-${localFile.name}`);
-  
-    const optimisticCert: CertificateType & { isOptimistic?: boolean } = {
-      id: certificateId,
-      userId: user.id,
-      certificateName: localFile.name,
-      fileUrl: URL.createObjectURL(localFile),
-      uploadedAt: new Date(),
-      isOptimistic: true,
-    };
-    setCertificates(prevCerts => [...prevCerts, optimisticCert]);
-    setSelectedCertFile(null); 
-    toast({ title: "Uploading...", description: "Your certificate is being uploaded in the background." });
+    const localFile = selectedCertFile;
+    const toastId = `upload-${localFile.name}`;
 
-    uploadBytes(storageRef, localFile)
-      .then(snapshot => getDownloadURL(snapshot.ref))
-      .then(downloadURL => {
-        const newCertificateData = {
-          userId: user.id,
-          certificateName: localFile.name,
-          fileUrl: downloadURL,
-          uploadedAt: serverTimestamp(),
-        };
-        const certDocRef = doc(firestore, 'certificates', certificateId);
-        
-        return setDoc(certDocRef, newCertificateData).then(() => downloadURL);
-      })
-      .then((downloadURL) => {
-        toast({
-          title: "Success!",
-          description: `${localFile.name} has been securely saved.`,
-        });
-        setCertificates(prevCerts => prevCerts.map(cert =>
-          cert.id === certificateId ? { ...cert, fileUrl: downloadURL, isOptimistic: false } : cert
-        ));
-      })
-      .catch(error => {
-        console.error("Certificate upload failed:", error);
-        toast({
-          variant: "destructive",
-          title: "Upload Failed",
-          description: `Could not upload ${localFile.name}. Please try again.`,
-        });
-        setCertificates(prevCerts => prevCerts.filter(cert => cert.id !== certificateId));
-        
-        const isStorageError = error.code?.startsWith('storage/');
-        const path = isStorageError ? storageRef.fullPath : `certificates/${certificateId}`;
-        const operation = isStorageError ? 'create' : 'write';
-  
-        const permissionError = new FirestorePermissionError({
-          path: path,
-          operation: operation,
-        });
-        errorEmitter.emit('permission-error', permissionError);
-      }).finally(() => {
-        setIsUploadingCert(false);
+    toast({ id: toastId, title: "Uploading...", description: `Your certificate "${localFile.name}" is being uploaded.` });
+
+    try {
+      const certificateId = doc(collection(firestore, 'certificates')).id;
+      const storageRef = ref(storage, `certificates/${user.id}/${certificateId}-${localFile.name}`);
+
+      const snapshot = await uploadBytes(storageRef, localFile);
+      const downloadURL = await getDownloadURL(snapshot.ref);
+      
+      const newCertificateData = {
+        userId: user.id,
+        certificateName: localFile.name,
+        fileUrl: downloadURL,
+        uploadedAt: serverTimestamp(),
+      };
+      const certDocRef = doc(firestore, 'certificates', certificateId);
+      
+      await setDoc(certDocRef, newCertificateData);
+      
+      // We need to fetch the newly created doc to get the server timestamp
+      const newDocSnap = await getDoc(certDocRef);
+
+      setCertificates(prevCerts => [...prevCerts, { id: newDocSnap.id, ...newDocSnap.data() } as CertificateType]);
+      setSelectedCertFile(null); // Clear the file input
+      (document.getElementById('certificate-upload') as HTMLInputElement).value = '';
+
+
+      toast({
+        id: toastId,
+        title: "Success!",
+        description: `${localFile.name} has been securely saved.`,
       });
+
+    } catch (error: any) {
+      console.error("Certificate upload failed:", error);
+      
+      const errorCode = error.code || 'unknown';
+      let errorMessage = `Could not upload ${localFile.name}. Please try again.`;
+
+      if (errorCode === 'storage/unauthorized') {
+          errorMessage = "Permission Denied. Please check your Storage Security Rules in the Firebase Console.";
+      } else if (errorCode === 'storage/object-not-found') {
+          errorMessage = "Storage path not found. Contact support.";
+      } else if (errorCode === 'storage/bucket-not-found') {
+          errorMessage = "Firebase Storage bucket not found. Please ensure Storage is enabled in your Firebase project.";
+      }
+
+      toast({
+        id: toastId,
+        variant: "destructive",
+        title: "Upload Failed",
+        description: `Error: ${errorCode}. ${errorMessage}`,
+        duration: 9000,
+      });
+
+    } finally {
+      setIsUploadingCert(false);
+    }
   };
 
   const handleAttemptAddSkill = (skill: string) => {
